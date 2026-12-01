@@ -2045,7 +2045,7 @@ body {
 
   </style>
   <link rel="stylesheet" href="print.css?v=20261109b"><!-- ?v= — версия: после обновления браузер берёт новый файл, а не кэш -->
-<link rel="stylesheet" href="objects.css?v=22"><!-- раздел «Объекты строительства» на главной; деревья объектов — «Текущая» здесь, «Мульт» и «Цифра» на своих страницах -->
+<link rel="stylesheet" href="objects.css?v=28"><!-- раздел «Объекты строительства» на главной; деревья объектов — «Текущая» здесь, «Мульт» и «Цифра» на своих страницах -->
 </head>
 <body>
 <div class="demo-layout">
@@ -5012,10 +5012,12 @@ function buildTreeV2(data) {
   const persons = v2ApplyFold(data).persons || [];
 
   function nestedCardW(n) { return n * V2_INNER_CW + (n - 1) * V2_NESTED_GAP; }
-  function personCardW(p) { return p.nested ? p.nested.length * 170 + Math.max(0, p.nested.length - 1) * 4 : V2_CW; }
+  // своя ширина карточки из данных (_w) — широкие карточки РП в деревьях объектов; у остальных — 170
+  const nodeW = c => (c && c._w) || V2_CW;
+  function personCardW(p) { return p.nested ? p.nested.length * 170 + Math.max(0, p.nested.length - 1) * 4 : nodeW(p); }
   function childrenRowW(p) {
     const ch = p.children || [];
-    return ch.length ? ch.length * V2_CW + (ch.length - 1) * HG : 0;
+    return ch.length ? ch.reduce((s, c) => s + nodeW(c), 0) + (ch.length - 1) * HG : 0;
   }
   // Группы веток под внутренними карточками наборной: каждая стремится встать под свою
   // карточку, но между группами — стандартный зазор HG; при нехватке места группы
@@ -5249,7 +5251,7 @@ function buildTreeV2(data) {
       const parentDeptCrumb = p.dept && p.dept.id ? { label: (p.dept.name || '').replace(/\n/g,' '), type: 'dept', id: p.dept.id } : null;
       const childCrumbs = parentDeptCrumb ? [...blockCrumb, parentDeptCrumb] : blockCrumb;
       children.forEach(c => {
-        const childCX = cx + V2_CW / 2;
+        const childCX = cx + nodeW(c) / 2;
         const cDeptName = typeof c.dept === 'string' ? c.dept : (c.dept ? c.dept.name : null);
         const cDeptLink = v2IsLink(c.dept);
         const cDeptId   = c.dept && c.dept.id;
@@ -5265,7 +5267,7 @@ function buildTreeV2(data) {
         inner.appendChild(childNode);
         v2AddFoldButton(childNode, c._fold);
         addConnector(svg, slotCX, personsY + personH, childCX, childrenY, childBranchY);
-        cx += V2_CW + HG;
+        cx += nodeW(c) + HG;
       });
 
       // === CHILDREN'S CHILD BLOCKS ===
@@ -5273,7 +5275,7 @@ function buildTreeV2(data) {
       const l2BranchY = level2Y - Math.round(VG2 / 2);
       let cx2 = slotCX - rowW / 2;
       children.forEach(c => {
-        const childCX      = cx2 + V2_CW / 2;
+        const childCX      = cx2 + nodeW(c) / 2;
         const childBottomY = childrenY + V2_CH;
         if (c.childBlock) {
           const cb  = c.childBlock;
@@ -5303,7 +5305,7 @@ function buildTreeV2(data) {
             dx += V2_CW + HG;
           });
         }
-        cx2 += V2_CW + HG;
+        cx2 += nodeW(c) + HG;
       });
     }
     // === NESTED ITEM CHILDREN ===
@@ -6826,7 +6828,9 @@ buildGlobalSearchIndex();
 // дерево объектов (#tree/…/obj-…) откроется после objects.js — тут его данных ещё нет
 if (!/^#tree\/[^/]+\/obj-/.test(location.hash)) restoreFromHash();
 </script>
-<script src="objects.js?v=17"></script>
+<script src="objects-db.js?v=1"></script><!-- рыбная база дирекции №1: люди, ЖК, очереди -->
+<script src="objects.js?v=21"></script>
+<script src="objects-modals.js?v=3"></script><!-- модалки очереди, ЖК и сотрудника -->
 <script src="current-lines.js?v=1"></script><!-- «Текущая»: точки на концах линий и красная подсветка пути при наведении -->
 <script src="version-switch.js?v=8"></script>
 <script src="custom-structure.js?v=20261027c"></script>

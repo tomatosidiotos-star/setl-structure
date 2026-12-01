@@ -1,0 +1,241 @@
+/* ====================================================================
+   «Объекты строительства» — модалки очереди, ЖК и сотрудника (дирекция №1, рыбная база objects-db.js).
+   Открываются в окне модалок сайта (#v2-modal) и собраны из его же деталей: строка человека, разделы,
+   «Место в структуре», шапка сотрудника и контакты. Порядок блоков — как у карточек оргструктуры:
+   — очередь: наименование → руководитель(и) проекта → руководитель подготовки проекта →
+     руководитель дирекции ген. подряда → адм. помощник → место в структуре → команда (штатка, «Не назначен»);
+   — ЖК: наименование, застройщик → руководитель дирекции → основные ответственные (все РП, РПП, ДГП очередей)
+     → адм. помощник → очереди → место в структуре → команда всех очередей без повторов
+     (разные должности на разных очередях — несколько строк в одной карточке);
+   — сотрудник: шапка → руководитель → контакты → персональный ассистент → роли в этой дирекции →
+     где работает → также участвует (объекты других дирекций) → управленческая структура.
+   Клики в дереве: плашка очереди → очередь, плашка ЖК → ЖК, человек → сотрудник.
+==================================================================== */
+(function () {
+  const DB = window.OBJ_DB;
+  if (!DB) return;
+  const P = id => DB.people[id], Q = id => DB.queues[id], J = id => DB.jks[id];
+  const DIR = { id: 'obj-d1', name: 'Дирекция по строительству №1', ...DB.dirs['obj-d1'] };
+  const esc = s => escHtml(String(s ?? ''));
+  const H1 = DB.dirs['obj-d1'];
+
+  /* ---------- детали ---------- */
+  const section = (title, body) => body ? `<div class="vm-section"><div class="vm-section-title">${esc(title)}</div>${body}</div>` : '';
+  // строка человека: ФИО, должность (· подразделение, если не из этой дирекции), доп. строки
+  function personRow(pid, { lines = [], also = '' } = {}) {
+    const p = P(pid);
+    if (!p) return '';
+    const dept = p.dept && p.dept !== DIR.name ? ` • ${esc(p.dept)}` : '';
+    const roleLines = lines.length ? lines.map(l => `<div class="vm-row-role">${l}</div>`).join('') : `<div class="vm-row-role">${esc(p.position)}${dept}</div>`;
+    return `<div class="vm-row" data-obj-pid="${p.id}">
+      ${vmAvaHtml(p.name, p.photo)}
+      <div class="vm-row-info"><div class="vm-row-name">${esc(p.fullName)}</div>${roleLines}${also}</div></div>`;
+  }
+  // незанятая должность: серый кружок, «Не назначен», ниже — должность
+  const vacantRow = (lines) => `<div class="vm-row obj-m-vacant"><div class="vm-ava obj-m-vacant__ava"></div>
+    <div class="vm-row-info"><div class="vm-row-name">Не назначен</div>${lines.map(l => `<div class="vm-row-role obj-m-line">${l}</div>`).join('')}</div></div>`;
+  // порядок в списках: очереди по номеру, соцобъекты — после
+  const qOrder = (a, b) => { const x = Q(a), y = Q(b), n = s => parseInt((s.match(/\d+/) || [0])[0], 10);
+    return (x.social - y.social) || (x.social ? 0 : n(x.short) - n(y.short)); };
+  // список очередей ссылками; длинный — первые 4 и «ещё N» (раскрывается по клику)
+  function qLinks(qids, max = 4) {
+    const a = [...qids].sort(qOrder).map(id => `<span class="vm-row-also-link" data-q="${id}">${esc(Q(id).short)}</span>`);
+    if (a.length <= max + 1) return a.join(', ');
+    return a.slice(0, max).join(', ') + `<span class="obj-m-more" hidden>, ${a.slice(max).join(', ')}</span> <span class="obj-m-more-btn">и ещё ${a.length - max}</span>`;
+  }
+  // строка объекта (ЖК, очередь, подразделение): иконка подразделения, название, подпись
+  const objRow = (attrs, name, lines = []) => `<div class="vm-row vm-row--dept" ${attrs}><div class="vm-ava-dept">${SVG_DEPT}</div>
+    <div class="vm-row-info"><div class="vm-row-name">${esc(name)}</div>${[].concat(lines).filter(Boolean).map(l => `<div class="vm-row-role obj-m-line">${l}</div>`).join('')}</div></div>`;
+  // «Место в структуре» — как у сайта: шаги сверху вниз, текущий — красная точка
+  function wizard(steps) {
+    return `<div class="vm-wizard">${steps.map((st, i) => {
+      const last = i === steps.length - 1;
+      return `<div class="vm-wz-step"><div class="vm-wz-track"><div class="vm-wz-dot${last ? ' active' : ''}"></div>${last ? '' : '<div class="vm-wz-line"></div>'}</div>
+        <div class="vm-wz-text"><div class="vm-wz-label${last ? ' wz-current' : st.attrs ? '' : ' obj-m-plain'}"${st.attrs ? ' ' + st.attrs : ''}>${esc(st.label)}</div>
+        ${st.sub ? `<div class="${last ? 'vm-wz-role' : 'vm-wz-sub'}">${esc(st.sub)}</div>` : ''}</div></div>`;
+    }).join('')}</div>`;
+  }
+  const title = (t, sub) => `<div class="obj-m-head"><div class="obj-m-title">${esc(t)}</div>${sub ? `<div class="obj-m-sub">${esc(sub)}</div>` : ''}</div>`;
+  const rpNames = q => q.rp.length ? q.rp.map(id => P(id).name).join(', ') : 'РП не назначен';
+  const allQ = () => Object.values(DB.queues);
+
+  // крошки: «Департамент строительства › Дирекция №1 › ЖК …»; свои типы — переходы ниже (bindCrumbs)
+  const crumbDept = { label: H1.dept, type: 'obj-none' }, crumbDir = { label: DIR.name, type: 'obj-dir' };
+  const crumbJk = id => ({ label: J(id).name, type: 'obj-jk', id });
+  const crumbQ = id => ({ label: Q(id).short, type: 'obj-q', id });
+
+  function show(heading, crumbs, current, html) {
+    closePanel();
+    document.getElementById('vm-title').textContent = heading;
+    renderV2Breadcrumbs(crumbs, { label: current });
+    const inner = document.getElementById('vm-inner');
+    inner.innerHTML = html;
+    bindCrumbs(crumbs);
+    bind(inner, [...crumbs, current && { label: current.label || current, type: current.type, id: current.id }].filter(Boolean));
+    document.getElementById('v2-modal').classList.add('open');
+    inner.parentElement.scrollTop = 0;
+  }
+
+  /* ---------- Очередь (объект строительства) ---------- */
+  function openQueue(qid) {
+    const q = Q(qid), j = J(q.jk);
+    // «Также ведёт»: другие очереди этого же РП в дирекции
+    const others = pid => allQ().filter(x => x.id !== qid && x.rp.includes(pid)).map(x => x.id);
+    const rpBody = q.rp.length ? q.rp.map(pid => {
+      const o = others(pid);
+      return personRow(pid, { also: o.length ? `<div class="vm-row-also">Также ведёт: ${qLinks(o)}</div>` : '' });
+    }).join('') : vacantRow(['Руководитель проекта строительства']);
+    let html = title(q.full);
+    html += section(q.rp.length > 1 ? 'Руководители проекта' : 'Руководитель проекта', rpBody);
+    html += section('Руководитель подготовки проекта', q.rpp ? personRow(q.rpp) : vacantRow(['Руководитель подготовки проекта']));
+    html += section('Руководитель дирекции ген. подряда', q.dgp ? personRow(q.dgp) : vacantRow(['Руководитель дирекции генерального подряда']));
+    html += section(q.assistants.length > 1 ? 'Адм. помощники' : 'Адм. помощник', q.assistants.map(pid => personRow(pid)).join(''));
+    html += section('Место в структуре', wizard([
+      { label: DIR.name, sub: P(H1.head).fullName, attrs: 'data-dir' },
+      { label: j.name, sub: j.dev, attrs: `data-jk="${j.id}"` },
+      { label: q.short, sub: q.rp.length ? 'РП: ' + rpNames(q) : 'РП не назначен' },
+    ]));
+    html += section('Команда', q.team.map(t => t.pid ? personRow(t.pid, { lines: [esc(t.position) + deptTag(t.pid)] }) : vacantRow([esc(t.position)])).join(''));
+    show('Объект строительства', [crumbDept, crumbDir, crumbJk(j.id)], { label: q.short, type: 'obj-q', id: qid }, html);
+  }
+  const deptTag = pid => P(pid).dept !== DIR.name ? ` • ${esc(P(pid).dept)}` : '';
+
+  /* ---------- ЖК ---------- */
+  function openJk(jid) {
+    const j = J(jid), qs = j.queues.map(Q);
+    let html = title(j.name, [j.dev, j.address].filter(Boolean).join(' · '));
+    html += section('Руководитель дирекции', personRow(H1.head));
+    // основные ответственные ЖК — все, кто ответственен за его очереди; у каждого — какие очереди
+    const roleBlock = (key, one, many) => {
+      const by = new Map();
+      qs.forEach(q => [].concat(q[key] || []).forEach(pid => { if (!by.has(pid)) by.set(pid, []); by.get(pid).push(q.id); }));
+      if (!by.size) return '';
+      return section(by.size > 1 ? many : one, [...by].map(([pid, ids]) => personRow(pid, { also: `<div class="vm-row-also">${ids.length === qs.length ? 'Все очереди' : qLinks(ids)}</div>` })).join(''));
+    };
+    html += roleBlock('rp', 'Руководитель проекта', 'Руководители проекта');
+    html += roleBlock('rpp', 'Руководитель подготовки проекта', 'Руководители подготовки проекта');
+    html += roleBlock('dgp', 'Руководитель дирекции ген. подряда', 'Руководители дирекции ген. подряда');
+    html += section(j.assistants.length > 1 ? 'Адм. помощники' : 'Адм. помощник', j.assistants.map(pid => personRow(pid)).join(''));
+    html += section('Очереди и соцобъекты', qs.length
+      ? qs.map(q => objRow(`data-q="${q.id}"`, q.short, q.rp.length ? `${esc(rpNames(q))} • руководитель проекта` : 'РП не назначен')).join('')
+      : '<div class="vm-no-manager">Очередей пока нет</div>');
+    html += section('Место в структуре', wizard([
+      { label: DIR.name, sub: P(H1.head).fullName, attrs: 'data-dir' },
+      { label: j.name, sub: j.dev },
+    ]));
+    // команда всех очередей без повторов: человек — одна карточка; должность → на каких очередях
+    const team = new Map(), vac = new Map();
+    qs.forEach(q => q.team.forEach(t => {
+      if (!t.pid) { if (!vac.has(t.position)) vac.set(t.position, []); vac.get(t.position).push(q.id); return; }
+      if (!team.has(t.pid)) team.set(t.pid, new Map());
+      const m = team.get(t.pid); if (!m.has(t.position)) m.set(t.position, []); m.get(t.position).push(q.id);
+    }));
+    const posLine = (pos, ids) => `${esc(pos)} — ${ids.length === qs.length ? 'все очереди' : qLinks(ids, 3)}`;
+    const order = pos => DB.STAFF.indexOf(pos);
+    html += section('Команда',
+      [...team].sort((a, b) => Math.min(...[...a[1].keys()].map(order)) - Math.min(...[...b[1].keys()].map(order)))
+        .map(([pid, m]) => personRow(pid, { lines: [...m].map(([pos, ids], i) => posLine(pos, ids) + (i ? '' : deptTag(pid))) })).join('')
+      + [...vac].map(([pos, ids]) => vacantRow([posLine(pos, [...new Set(ids)])])).join(''));
+    show('Жилой комплекс', [crumbDept, crumbDir], { label: j.name, type: 'obj-jk', id: jid }, html);
+  }
+
+  /* ---------- Сотрудник ---------- */
+  const ROLE = { rp: 'Руководитель проекта', rpp: 'Руководитель подготовки проекта', dgp: 'Руководитель дирекции ген. подряда' };
+  function openPerson(pid, crumbs) {
+    const p = P(pid);
+    if (!p) return;
+    let html = `<div class="vm-hero">${vmHeroAvaHtml(p.fullName, p.photo)}<div class="vm-hero-info">
+      <div class="vm-hero-name">${esc(p.fullName)}</div><div class="vm-hero-role">${esc(p.position)}</div></div></div>`;
+    html += section('Руководитель', p.boss && P(p.boss) ? personRow(p.boss) : '');
+    html += section('Контакты', `<div class="vm-contacts">
+      ${p.phone ? `<div class="vm-contact-row"><div class="vm-contact-label">${SVG_PHONE} Телефон</div><div class="vm-contact-val">${esc(p.phone)}</div><button class="vm-contact-copy" data-copy="${esc(p.phone)}" title="Копировать">${SVG_COPY}</button></div>` : ''}
+      ${p.email ? `<div class="vm-contact-row"><div class="vm-contact-label">${SVG_EMAIL} E-mail</div><div class="vm-contact-val">${esc(p.email)}</div><button class="vm-contact-copy" data-copy="${esc(p.email)}" title="Копировать">${SVG_COPY}</button></div>` : ''}</div>`);
+    html += section('Персональный ассистент', p.assistant ? personRow(p.assistant) : '');
+
+    // роли в этой дирекции: по ЖК — роль и очереди
+    const rows = [];
+    if (pid === H1.head || pid === H1.deputy) rows.push(objRow('data-dir', DIR.name, pid === H1.head ? 'Руководитель дирекции' : 'Заместитель руководителя дирекции'));
+    H1.jks.forEach(jid => {
+      const j = J(jid), roles = new Map();
+      const add = (role, qid) => { if (!roles.has(role)) roles.set(role, []); roles.get(role).push(qid); };
+      j.queues.map(Q).forEach(q => {
+        if (q.rp.includes(pid)) add(ROLE.rp, q.id);
+        if (q.rpp === pid) add(ROLE.rpp, q.id);
+        if (q.dgp === pid) add(ROLE.dgp, q.id);
+        if (q.assistants.includes(pid)) add('Адм. помощник', q.id);
+        q.team.filter(t => t.pid === pid).forEach(t => add(t.position, q.id));
+      });
+      if (j.assistants.includes(pid)) roles.set('Адм. помощник ЖК', []);
+      if (!roles.size) return;
+      rows.push(objRow(`data-jk="${jid}"`, j.name, [...roles].map(([r, ids]) =>
+        `${esc(r)}${ids.length ? (ids.length === j.queues.length ? ' — все очереди' : ' — ' + qLinks([...new Set(ids)], 3)) : ''}`)));
+    });
+    html += section('Роли в дирекции', rows.join(''));
+    // где работает (оргструктура): подразделение и то, что возглавляет — переход в структуру людей
+    const depts = [...new Set([p.dept, ...(p.leads || [])])].filter(Boolean);
+    html += section('Подразделения', depts.map(d => objRow(`data-org="${esc(d)}"`, d, `${(p.leads || []).includes(d) ? 'Руководитель' : esc(p.position)} · Строительный блок`)).join(''));
+    // также участвует — объекты других дирекций
+    html += section('Также участвует', (DB.elsewhere[pid] || []).map(e => {
+      const d = (window.OBJ_UI && window.OBJ_UI.DIRS || []).find(x => x.id === e.dir);
+      return objRow(`data-else-dir="${e.dir}" data-else-obj="${esc(e.object)}"`, e.object, [esc(e.role), d ? esc(d.name) : '']);
+    }).join(''));
+    // управленческая структура — его место в оргструктуре (рыба: блок → департамент → подразделение)
+    const path = [{ label: 'Группа строительных компаний' }, { label: 'Строительный блок' }];
+    if (p.dept !== H1.dept) path.push({ label: H1.dept });
+    path.push({ label: p.dept, sub: (p.leads || []).includes(p.dept) ? 'Руководитель' : '' }, { label: p.fullName, sub: p.position });
+    html += section('Управленческая структура', wizard(path));
+    show('Сотрудник', crumbs || [crumbDept, crumbDir], { label: p.fullName }, html);
+  }
+
+  /* ---------- переходы внутри модалок ---------- */
+  function bind(inner, ctx) {
+    inner.querySelectorAll('[data-obj-pid]').forEach(el => el.addEventListener('click', e => { e.stopPropagation(); openPerson(el.dataset.objPid, ctx); }));
+    inner.querySelectorAll('[data-q]').forEach(el => el.addEventListener('click', e => { e.stopPropagation(); openQueue(el.dataset.q); }));
+    inner.querySelectorAll('[data-jk]').forEach(el => el.addEventListener('click', e => { e.stopPropagation(); openJk(el.dataset.jk); }));
+    inner.querySelectorAll('[data-dir]').forEach(el => el.addEventListener('click', e => { e.stopPropagation(); openPerson(H1.head, [crumbDept]); }));
+    inner.querySelectorAll('[data-org]').forEach(el => el.addEventListener('click', () => {   // в структуру людей: блок, где это подразделение
+      closeV2Modal(); openTree('setlgroup', 'construction', 'Строительный блок');
+    }));
+    inner.querySelectorAll('[data-else-dir]').forEach(el => el.addEventListener('click', () => {
+      closeV2Modal(); window.OBJ_UI && window.OBJ_UI.openDirection(el.dataset.elseDir, el.dataset.elseObj);
+    }));
+    inner.querySelectorAll('.obj-m-more-btn').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation(); b.previousElementSibling.hidden = false; b.remove();
+    }));
+    inner.querySelectorAll('.vm-contact-copy').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation(); navigator.clipboard && navigator.clipboard.writeText(b.dataset.copy);
+    }));
+  }
+  // крошки: сайт навешивает свои переходы (для своих типов ничего не делает) — добавляем наши
+  function bindCrumbs(crumbs) {
+    const go = i => { const c = crumbs[i]; if (!c) return;
+      if (c.type === 'obj-dir') openPerson(H1.head, [crumbDept]);
+      else if (c.type === 'obj-jk') openJk(c.id);
+      else if (c.type === 'obj-q') openQueue(c.id); };
+    document.querySelectorAll('#vm-breadcrumbs [data-crumb-idx]').forEach(n => {
+      const c = crumbs[+n.dataset.crumbIdx];
+      if (c && c.type === 'obj-none') n.classList.remove('clickable');
+      n.addEventListener('click', () => go(+n.dataset.crumbIdx));
+    });
+  }
+
+  /* ---------- клики в дереве дирекции №1 (раньше обработчиков сайта) ---------- */
+  document.addEventListener('click', e => {
+    const tree = e.target.closest('#view-tree.is-objects');
+    if (!tree || state.blockId !== 'obj-d1' || e.target.closest('.v2-fold-btn, [class*="fold"]')) return;
+    const plate = e.target.closest('.obj-plate[data-q]');
+    const jkCard = e.target.closest('.card-v2-multi.obj-jk[data-jk]');
+    const card = e.target.closest('.card-v2[data-obj-pid], .card-v2[data-v2-pid]');
+    let act = null;
+    if (plate) act = () => openQueue(plate.dataset.q);
+    else if (jkCard) act = () => openJk(jkCard.dataset.jk);
+    else if (card) {
+      const pid = card.dataset.objPid || card.dataset.v2Pid;
+      if (P(pid)) act = () => openPerson(pid, [crumbDept, crumbDir]);
+    }
+    if (!act) return;
+    e.stopPropagation(); e.preventDefault(); act();
+  }, true);
+
+  window.OBJ_MODALS = { openQueue, openJk, openPerson };
+})();

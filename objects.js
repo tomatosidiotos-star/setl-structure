@@ -30,19 +30,56 @@
       children: kids,
     };
   }
+  // ЖК — узел без человека: в дереве урезанная карточка (одна плашка: название, застройщик, счёт очередей)
+  // РП — широкая карточка: сверху плашки его очередей и соцобъектов, снизу он сам (нет РП — «РП не назначен»)
+  const META = new Map();   // id человека в карточке → как её перерисовать (см. makeMultiHeadV2El ниже)
+  const isQueue = s => /^оч\./.test(s);
+  const PLATE_Q = 76, PLATE_S = 150, PLATE_GAP = 4;   // ширина плашки очереди / соцобъекта, зазор
+  function jk(name, dev, kids, dbId) {
+    const q = kids.reduce((n, k) => n + k.plates.filter(isQueue).length, 0), soc = kids.reduce((n, k) => n + k.plates.filter(x => !isQueue(x)).length, 0);
+    const count = [q && `${q} ${plural(q, 'очередь', 'очереди', 'очередей')}`, soc && `${soc} ${plural(soc, 'соцобъект', 'соцобъекта', 'соцобъектов')}`].filter(Boolean).join(' · ');
+    const node = obj(name, '', '', kids, `${name}. Застройщик — ${dev}. Рыбные данные для прототипа.`);
+    Object.assign(node, { vacant: 'empty', name: '', fullName: '', jk: { dev, count, id: dbId } });
+    META.set(node.id, { kind: 'jk', dev, count, jk: dbId });
+    return node;
+  }
+  // rps — РП из базы (0, 1 или 2 человека), qs — очереди и соцобъекты карточки (их плашки)
+  function rp(rps, qs) {
+    const plates = qs.map(x => x.short), lead = rps[0];
+    const node = obj(plates.join(', '), lead ? lead.name : '', lead ? 'Руководитель проекта' : '');
+    if (!lead) Object.assign(node, { vacant: 'text', fullName: '' });
+    node.plates = plates;
+    // ширина карточки — по плашкам (и не уже строки людей); её же берёт раскладка сайта (_w)
+    const ws = plates.map(t => isQueue(t) ? PLATE_Q : PLATE_S);
+    node._w = Math.max(170 * Math.max(1, rps.length), ws.reduce((a, b) => a + b, 0) + PLATE_GAP * (ws.length - 1));
+    META.set(node.id, { kind: 'rp', plates, qids: qs.map(x => x.id), rps: rps.map(r => r.id), none: !lead, w: node._w });
+    return node;
+  }
+  // ветки дирекции из базы (objects-db.js): ЖК → карточки РП; очереди с одинаковыми РП — одна карточка
+  function fromDb(dirId) {
+    const db = window.OBJ_DB, D = db && db.dirs[dirId];
+    if (!D) return null;
+    return D.jks.map(jid => {
+      const J = db.jks[jid], groups = new Map();
+      J.queues.forEach(qid => {
+        const Q = db.queues[qid], key = Q.rp.join('+') || '—';
+        if (!groups.has(key)) groups.set(key, { rps: Q.rp.map(id => db.people[id]), qs: [] });
+        groups.get(key).qs.push(Q);
+      });
+      // порядок: сначала очереди, потом соцобъекты; без РП — после назначенных очередей
+      const kids = [...groups.values()].sort((x, y) => (x.qs[0].social - y.qs[0].social) || (!x.rps.length - !y.rps.length)).map(g => rp(g.rps, g.qs));
+      return jk(J.name, J.dev, kids, jid);
+    });
+  }
+  function plural(n, one, few, many) { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? one : m >= 2 && m <= 4 && (h < 12 || h > 14) ? few : many; }
   const DIRS = [
-    { id: 'obj-d1', name: 'Дирекция по строительству №1', head: P('Макаров А.Н.', 'Директор по строительству'), objects: [
-      obj('Энгельса, Светлана парк 3–5 уч. (S=90 743 м²)', 'Орлов Д.В.', 'Руководитель проекта'),
-      obj('Заповедная (S=90 743 м²)', 'Белов С.К.', 'Руководитель проекта'),
-      obj('Бионика', 'Гусев П.А.', 'Руководитель проекта', [
-        obj('ДОО 350 мест — Заповедная', 'Лаптев Е.Н.', 'Начальник участка'),
-        obj('Школа 825 мест — Заповедная', 'Зотова М.И.', 'Начальник участка'),
-      ]),
-      obj('ЖК «Город звёзд»', 'Ефремов Г.Л.', 'Руководитель проекта', [
-        obj('ЖК «Город звёзд» ДОО на 200 мест', 'Пахомов Р.С.', 'Начальник участка'),
-        obj('ЖК «Город звёзд» СОШ на 1100 мест', 'Носова Т.В.', 'Начальник участка'),
-      ]),
-    ] },
+    // Дирекция №1 — по схеме настоящего распределения объектов: руководитель и зам → ЖК (без человека:
+    // название, застройщик) → РП с его очередями и соцобъектами. Очереди в базе — по одной, не диапазоном.
+    // Имена, коды, застройщики — выдуманные
+    // Дирекция №1 — по схеме настоящего распределения объектов, из рыбной базы (objects-db.js):
+    // руководитель и зам → ЖК (без человека: название, застройщик) → РП с его очередями и соцобъектами
+    { id: 'obj-d1', name: 'Дирекция по строительству №1', db: true,
+      head: window.OBJ_DB.people['ob-mironov'], deputy: window.OBJ_DB.people['ob-kuzmin'], objects: fromDb('obj-d1') },
     { id: 'obj-d2', name: 'Дирекция по строительству №2', head: P('Соболев В.Г.', 'Директор по строительству'), objects: [
       obj('ЖК «Северная гавань»', 'Кудрявцев И.О.', 'Руководитель проекта', [
         obj('Корпус 1', 'Миронова А.П.', 'Начальник участка'),
@@ -72,11 +109,54 @@
       version: 2, objects: true,
       blockName: d.name,
       description: '',
-      heads: [d.head], headsLabel: d.name,
+      heads: d.deputy ? [d.head, d.deputy] : [d.head], headsLabel: d.name,
       blockDeputies: [],
       persons: d.objects,
     };
   });
+
+  /* ---------- Карточки ЖК и РП: построитель карточки сайта (makeMultiHeadV2El) + наша доводка ----------
+     Ширина карточки РП задаётся тут же, до раскладки — сайт расставляет карточки по их настоящей ширине */
+  const origMake = makeMultiHeadV2El;
+  makeMultiHeadV2El = function (heads) {   // eslint-disable-line no-global-assign
+    const el = origMake.apply(this, arguments);
+    const m = heads && heads.length === 1 && META.get(heads[0].id);
+    if (!m) return el;
+    // двое РП — строку людей берём у карточки сайта на двоих (как верхняя карточка с руководителем и замом)
+    if (m.rps && m.rps.length > 1) {
+      const two = origMake(m.rps.map(id => window.OBJ_DB.people[id]), 'x').querySelector('.card-v2-multi__heads');
+      const first = two.querySelector('.card-v2');
+      first.dataset.v2Pid = heads[0].id;   // ключ карточки для сайта (линии, сворачивание) — прежний
+      el.querySelector('.card-v2-multi__heads').replaceWith(two);
+    }
+    // кто в карточке по базе — по нему открывается карточка сотрудника (objects-modals.js)
+    if (m.rps) el.querySelectorAll('.card-v2').forEach((c, i) => { if (m.rps[i]) c.dataset.objPid = m.rps[i]; });
+    if (m.jk) el.dataset.jk = m.jk;
+    const wrap = el.querySelector('.card-v2-multi__dept-wrap'), dept = wrap && wrap.querySelector('.card-v2-multi__dept');
+    if (m.kind === 'jk') {
+      el.classList.add('obj-jk');
+      if (dept) dept.insertAdjacentHTML('beforeend', `<span class="obj-jk__sub">${m.dev}${m.count ? '<br>' + m.count : ''}</span>`);
+    } else if (dept) {
+      el.classList.add('obj-wide');
+      const ws = m.plates.map(t => isQueue(t) ? PLATE_Q : PLATE_S);
+      const W = m.w || Math.max(170, ws.reduce((a, b) => a + b, 0) + PLATE_GAP * (ws.length - 1));
+      wrap.style.width = W + 'px';
+      wrap.classList.add('obj-plates');
+      // плашки растут пропорционально своей ширине и заполняют карточку целиком — отступы слева и справа равные
+      // (у узкой карточки, где плашки вместе уже 170, раньше справа оставался лишний зазор)
+      wrap.innerHTML = m.plates.map((t, i) => `<div class="card-v2-multi__dept obj-plate"${m.qids ? ` data-q="${m.qids[i]}"` : ''} style="flex:${ws[i]} 1 ${ws[i]}px"><span class="card-v2-multi__dept-text">${t}</span></div>`).join('');
+      wrap.querySelectorAll('.obj-plate').forEach(p => p.addEventListener('click', () => dept.click()));   // плашка — как плашка сайта (модалка объекта)
+      el.style.width = W + 'px';
+      if (m.none) { const n = el.querySelector('.card-v2__name--vacant'); if (n) n.textContent = 'РП не назначен'; }
+    }
+    return el;
+  };
+  // ветки дирекции — раскрыты сразу (по умолчанию сайт сворачивает ветку, где больше 3 карточек)
+  const origBuildObj = buildTreeV2;
+  buildTreeV2 = function (data) {   // eslint-disable-line no-global-assign
+    if (data && data.objects) (data.persons || []).forEach(p => { if (p.jk && !V2_FOLD.has(p.id)) V2_FOLD.set(p.id, false); });
+    return origBuildObj.apply(this, arguments);
+  };
 
   /* ---------- Дерево объектов: перевёрнутые карточки, найденный объект — в центре и подсвечен ---------- */
   const origOpen = openTree;
@@ -95,6 +175,7 @@
   if (HERE === 'index.html') document.documentElement.classList.add('obj-grey');   // «Текущая» — стили в objects.css
   // высота карточки объекта (objects.css): «Текущая» — 129 (как в макете), «Мульт» и «Цифра» — 128; по ней сайт ставит ряды
   window.OBJ_CARD_H = HERE === 'index.html' ? 129 : 128;
+  document.documentElement.style.setProperty('--obj-card-h', window.OBJ_CARD_H + 'px');
   function openDirection(d, objectName) {
     if (HERE !== stylePage) {   // дерево открываем на странице выбранного вида
       location.href = stylePage + (objectName ? '?obj=' + encodeURIComponent(objectName) : '')
@@ -106,7 +187,7 @@
     setTimeout(() => focusObject(objectName), 250);   // после отрисовки и «одевания» карточек
   }
   function focusObject(name) {
-    const plate = [...document.querySelectorAll('#canvas-inner .card-v2-multi__dept')].find(p => p.textContent.trim() === name);
+    const plate = [...document.querySelectorAll('#canvas-inner .card-v2-multi__dept')].find(p => (p.querySelector('.card-v2-multi__dept-text') || p).textContent.trim() === name);
     if (!plate) return;
     const node = plate.closest('.tree-node'), wrap = document.getElementById('canvas-wrapper').getBoundingClientRect();
     canvas.scale = 1;
@@ -374,7 +455,7 @@
           return `<button class="obj-photo${none ? ' obj-photo--none' : ''}" type="button" data-dir="${d.id}" data-name="${name.replace(/"/g, '&quot;')}">
             <img class="obj-photo__img" src="Photos/objects/${none ? 'placeholder.webp' : 'render-01.jpg'}" alt="" loading="lazy"${style}>
             <span class="obj-photo__shade"></span>
-            <span class="obj-photo__titles"><span class="obj-photo__name">${name}</span><span class="obj-photo__sub">${o.name} · ${o.role.toLowerCase()}</span></span>
+            <span class="obj-photo__titles"><span class="obj-photo__name">${name}</span><span class="obj-photo__sub">${o.jk ? o.jk.dev : `${o.name} · ${o.role.toLowerCase()}`}</span></span>
           </button>`;
         }).join('')}</div>
       </section>`).join('');
@@ -427,6 +508,8 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   // пришли с основного сайта по клику на объект (?obj=…) — когда дерево откроется, ставим объект в центр
   const want = new URLSearchParams(location.search).get('obj');
+  // для модалок объектов (objects-modals.js): переход к объекту другой дирекции и к странице объектов
+  window.OBJ_UI = { openDirection: (dirId, name) => { const d = DIRS.find(x => x.id === dirId); if (d) openDirection(d, name); }, openObjectsPage, DIRS };
   // после фокуса ?obj= из адреса убираем — иначе он «прилипал» к следующим деревьям и к перезагрузке
   if (want) window.addEventListener('load', () => setTimeout(() => { focusObject(want); history.replaceState(null, '', location.pathname + location.hash); }, 400));
 })();

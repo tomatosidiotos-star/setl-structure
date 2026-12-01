@@ -232,3 +232,50 @@
 .obj-photo:hover::after { box-shadow: inset 0 0 0 1.5px rgba(226, 34, 28, .7); }
 .obj-photo:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .obj-photo__img { transition: none; } }
+
+/* ---------- Дерево объектов: ЖК — урезанная карточка, РП — широкая карточка с плашками очередей ---------- */
+/* ЖК: только плашка — название, под ним мелко застройщик и счёт очередей; человека нет */
+#view-tree.is-objects .obj-jk .card-v2-multi__heads { display: none; }
+#view-tree.is-objects .obj-jk .card-v2-multi__dept-wrap { border-radius: 20px; height: auto; min-height: 64px; }
+#view-tree.is-objects .obj-jk .card-v2-multi__dept { flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; }
+.obj-jk__sub { font-family: var(--f-text, inherit); font-weight: 400; font-size: 7.5px; line-height: 1.3; opacity: .6; }
+/* ряд ЖК — карточка внизу ячейки ряда (как низкие карточки сайта): линии сверху длиннее, снизу — обычные */
+#view-tree.is-objects .tree-node--bottom:has(> .obj-jk) { height: var(--obj-card-h, 128px); }
+.obj-grey #view-tree.is-objects .obj-jk .card-v2-multi__dept-wrap { min-height: 76px; }
+
+/* РП: сверху в ряд плашки очередей/соцобъектов (те же плашки, что у отделов — в каждом виде свои), снизу РП на всю ширину */
+#view-tree.is-objects .obj-wide { align-items: stretch; }
+#view-tree.is-objects .obj-wide .card-v2-multi__heads { width: 100%; }
+#view-tree.is-objects .obj-wide .card-v2 { width: 100%; }
+#view-tree.is-objects .obj-wide .card-v2-mh__body { width: auto; flex: 1; }
+#view-tree.is-objects .obj-plates { display: flex; gap: 4px; justify-content: flex-start; }
+#view-tree.is-objects .obj-plates .obj-plate { padding: 0 10px; justify-content: center; text-align: center; }
+#view-tree.is-objects .obj-plates .obj-plate .card-v2-multi__dept-text { -webkit-line-clamp: 2; }
+#view-tree.is-objects .card-v2--vacant .card-v2__name--vacant { white-space: nowrap; }
+/* верхняя карточка с двумя людьми (руководитель и зам): строка людей — сплошная, скруглены только внешние углы */
+#view-tree.is-objects .card-v2-multi__heads { gap: 0; align-self: stretch; }
+#view-tree.is-objects .card-v2-multi__heads > .card-v2 { flex: 1 1 0; width: auto; }
+#view-tree.is-objects .card-v2-multi__heads > .card-v2 .card-v2-mh__body { width: auto; }
+#view-tree.is-objects .card-v2-multi__heads > .card-v2:not(:first-child) .card-v2-mh__wrap { border-bottom-left-radius: 0; }
+#view-tree.is-objects .card-v2-multi__heads > .card-v2:not(:last-child) .card-v2-mh__body { border-bottom-right-radius: 0; }
+
+/* ---------- Модалки объектов (objects-modals.js): заголовок объекта, «Не назначен», «и ещё N» ---------- */
+.obj-m-head { margin: 4px 0 20px; }
+.obj-m-title { font-family: var(--f-exp); font-weight: 600; font-size: 22px; line-height: 1.25; color: var(--black); }
+.obj-m-sub { margin-top: 6px; font-size: 14px; line-height: 1.3; color: #7c7c7c; }
+.obj-m-vacant { cursor: default; }
+.obj-m-vacant__ava { background: #ececec; }
+.obj-m-vacant .vm-row-name { color: var(--black); }
+.obj-m-more-btn { color: var(--link-blue, #3c83f6); cursor: pointer; white-space: nowrap; }
+.obj-m-more-btn:hover { text-decoration: underline; }
+/* очереди внутри строки должности — ссылки, как «Также возглавляет» */
+.vm-row-role .vm-row-also-link, .vm-dept-mgr .vm-row-also-link { cursor: pointer; }
+/* подписи в строках модалок объектов — с переносом (у сайта — одна строка с отточием) */
+.vm-row[data-obj-pid] .vm-row-role, .obj-m-line { white-space: normal; overflow: visible; text-overflow: clip; }
+.vm-wz-label.obj-m-plain { color: var(--black); cursor: default; }
+/* ссылки на очереди не рвутся посередине («оч. 6» целиком) */
+.obj-m-line .vm-row-also-link, .vm-row[data-obj-pid] .vm-row-also-link { white-space: nowrap; }
+/* строка людей не раздвигает карточку: ширину задаёт плашка (или ширина карточки РП), люди — ровно по ней
+   (у зама длинная должность растягивала строку, плашка дирекции оказывалась уже и сдвинутой) */
+#view-tree.is-objects .card-v2-multi__heads { width: 0; min-width: 100%; }
+#view-tree.is-objects .card-v2-multi__heads > .card-v2 { min-width: 0; }
