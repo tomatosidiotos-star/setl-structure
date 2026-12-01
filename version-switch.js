@@ -12,6 +12,12 @@
     { title: 'Игра', file: 'real.html' },
     { title: 'Цифра', file: 'digital.html' },
   ];
+  // деревья объектов (objects.js) — свои три вида; какой выбран, браузер помнит — по нему открываются деревья с главной
+  const OBJ_VERSIONS = [
+    { title: 'Текущая', file: 'index.html' },   // основной сайт — как «Текущая» у структуры
+    { title: 'Мульт', file: 'frost.html' },
+    { title: 'Цифра', file: 'digital.html' },
+  ];
   const here = location.pathname.split('/').pop() || 'index.html';   // корень сайта (/setl-structure/) — это index.html
 
   const css = document.createElement('style');
@@ -24,6 +30,8 @@
     .vs-on .tv-head { flex-direction: row !important; align-items: center !important; flex-wrap: wrap; }
     .vs-on .tv-head__desc { flex: 0 0 auto; padding-left: 0 !important; margin-left: auto; align-items: flex-end; justify-content: center; }
     .ver-switch { display: flex; gap: 8px; }
+    /* в дереве объектов — кнопки видов объектов, в остальных деревьях — версии структуры */
+    #view-tree.is-objects .ver-switch--people, #view-tree:not(.is-objects) .ver-switch--obj { display: none; }
     .ver-switch__btn {
       display: inline-flex; align-items: center; justify-content: center;
       height: 36px; padding: 0 20px; border: none; border-radius: 8px; cursor: pointer;
@@ -50,19 +58,30 @@
   const slot = document.querySelector('.tv-head__desc');
   if (!slot) return;
   document.documentElement.classList.add('vs-on');
-  const box = document.createElement('div');
-  box.className = 'ver-switch';
-  box.setAttribute('role', 'group');
-  box.setAttribute('aria-label', 'Версия вида структуры');
-  VERSIONS.forEach(v => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'ver-switch__btn';
-    b.textContent = v.title;
-    const current = v.file === here;
-    b.setAttribute('aria-pressed', String(current));
-    if (!current) b.addEventListener('click', () => { location.href = v.file + location.search + location.hash; });
-    box.appendChild(b);
-  });
-  slot.appendChild(box);
+  function group(list, cls, label, onPick) {
+    const box = document.createElement('div');
+    box.className = 'ver-switch ' + cls;
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', label);
+    list.forEach(v => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ver-switch__btn';
+      b.textContent = v.title;
+      const current = v.file === here;
+      b.setAttribute('aria-pressed', String(current));
+      if (!current) b.addEventListener('click', () => { onPick(v); location.href = v.file + location.search + location.hash; });
+      box.appendChild(b);
+    });
+    slot.appendChild(box);
+  }
+  group(VERSIONS, 'ver-switch--people', 'Версия вида структуры', () => {});
+  if (OBJ_VERSIONS.some(v => v.file === here)) {
+    group(OBJ_VERSIONS, 'ver-switch--obj', 'Вид карточек объектов', v => {
+      try { localStorage.setItem('setl-objects-style', v.file); } catch (e) { /* не запомнилось — не страшно */ }
+    });
+    // открыли дерево объектов на этой странице — значит, этот вид и выбран
+    try { if (/^#tree\/[^/]+\/obj-/.test(location.hash)) localStorage.setItem('setl-objects-style', here); } catch (e) { /* */ }
+  }
+
 })();

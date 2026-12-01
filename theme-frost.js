@@ -42,6 +42,7 @@
       if (el.tagName === 'svg') {   // «ушко» из Surface.svg
         const p = el.querySelector('path'); if (!p) return;
         const host = el.parentElement, o = offsetIn(host, root), w = host.offsetWidth, h = host.offsetHeight;
+        if (!w) return;   // «ушко» скрыто (дерево объектов) — в силуэт не входит
         out.push(`<path d="${p.getAttribute('d')}" transform="translate(${o.x - .6},${o.y}) scale(${(w + 1) / 52},${(h + .8) / 50})"/>`);
         return;
       }
@@ -114,6 +115,47 @@
     });
     trigger.addEventListener('pointerenter', () => owner.classList.add('fr-peek'));
     trigger.addEventListener('pointerleave', () => owner.classList.remove('fr-peek'));
+  }
+
+  /* ---------- Домики (дерево объектов): при наведении «вырастают» из-за верхнего края карточки ---------- */
+  // простые мультяшные дома в голубой гамме стекла; ширина, высота, рисунок
+  const WIN = (x, y) => `<rect x="${x}" y="${y}" width="4" height="5" rx="1.2" fill="#fff" opacity=".9"/>`;
+  const HOUSE = {
+    gable: (c) => `<svg width="30" height="34" viewBox="0 0 30 34"><path d="M3 15 15 4l12 11v17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" fill="url(#${c}a)"/>`
+      + `<path d="M1 16 15 3l14 13" fill="none" stroke="#5B8FDB" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`
+      + `<rect x="12" y="23" width="6" height="11" rx="1.5" fill="#7FA8E6"/>${WIN(7, 18)}${WIN(19, 18)}</svg>`,
+    tower: (c) => `<svg width="22" height="52" viewBox="0 0 22 52"><rect x="1" y="4" width="20" height="48" rx="3" fill="url(#${c}b)"/>`
+      + `<rect x="8" y="0" width="6" height="6" rx="1.5" fill="#5B8FDB"/>`
+      + [10, 18, 26, 34].map(y => WIN(5, y) + WIN(13, y)).join('') + `</svg>`,
+    block: (c) => `<svg width="34" height="38" viewBox="0 0 34 38"><rect x="1" y="2" width="32" height="36" rx="3" fill="url(#${c}a)"/>`
+      + `<rect x="1" y="2" width="32" height="5" rx="2.5" fill="#5B8FDB"/>`
+      + [12, 21].map(y => WIN(6, y) + WIN(15, y) + WIN(24, y)).join('') + `<rect x="14" y="29" width="6" height="9" rx="1.5" fill="#7FA8E6"/></svg>`,
+    small: (c) => `<svg width="24" height="26" viewBox="0 0 24 26"><path d="M2 11 12 3l10 8v13a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z" fill="url(#${c}b)"/>`
+      + `<path d="M1 12 12 2.5 23 12" fill="none" stroke="#5B8FDB" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>${WIN(10, 15)}</svg>`,
+  };
+  const GRADS = (c) => `<svg width="0" height="0" style="position:absolute"><defs>`
+    + `<linearGradient id="${c}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EEF5FF"/><stop offset="1" stop-color="#C9DDF8"/></linearGradient>`
+    + `<linearGradient id="${c}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DCEAFE"/><stop offset="1" stop-color="#B4CEF3"/></linearGradient></defs></svg>`;
+  function houses(owner) {
+    const face = owner.querySelector(':scope > .fr-face');
+    const W = owner.offsetWidth, H = owner.offsetHeight, P = 70, UP = 60, c = 'frh' + (++uid);   // P > UP — маска покрывает всю полосу над карточкой
+    const inv = encodeURIComponent(`<svg xmlns="${SVGNS}" width="${W + 2 * P}" height="${H + 2 * P}"><defs><mask id="m">`
+      + `<rect width="100%" height="100%" fill="#fff"/><g transform="translate(${P},${P})" fill="#000">${pieces(owner)}</g></mask></defs>`
+      + `<rect width="100%" height="100%" fill="#000" mask="url(#m)"/></svg>`);
+    const box = document.createElement('div');
+    box.className = 'fr-houses';
+    // полоса над верхним краем карточки (+12px внутрь — там дома прячутся в покое, маска их скрывает)
+    box.style.left = '0px'; box.style.top = -UP + 'px'; box.style.width = W + 'px'; box.style.height = (UP + 12) + 'px';
+    box.style.webkitMaskImage = box.style.maskImage = `url("data:image/svg+xml,${inv}")`;
+    box.style.webkitMaskPosition = box.style.maskPosition = `${-P}px ${UP - P}px`;
+    box.style.webkitMaskSize = box.style.maskSize = `${W + 2 * P}px ${H + 2 * P}px`;
+    box.style.webkitMaskRepeat = box.style.maskRepeat = 'no-repeat';
+    // по ширине карточки — четыре дома, низом на 6px ниже верхнего края (стоят «за» карточкой)
+    const row = [['small', .12], ['tower', .34], ['gable', .55], ['block', .76]];
+    box.innerHTML = GRADS(c) + row.map(([k, at]) => `<i class="fr-house" style="left:${Math.round(W * at) - 12}px;bottom:6px">${HOUSE[k](c)}</i>`).join('');
+    owner.insertBefore(box, face);
+    owner.addEventListener('pointerenter', () => owner.classList.add('fr-peek'));
+    owner.addEventListener('pointerleave', () => owner.classList.remove('fr-peek'));
   }
 
   /* ---------- Непрозрачные точки на концах линий ---------- */
@@ -347,12 +389,9 @@
         sheets(root, root.querySelector('.card-v3__header') || root);   // у наборной — только при наведении на шапку
         root.querySelectorAll('.card-v3__sub').forEach(sub => { dress(sub); sheets(sub, sub); });
       } else {
-        // зам (должность «Заместитель…») — как подложка куратора: голубое стекло, белый текст
-        const roles = [...root.querySelectorAll('.card-v2__role')].map(r => r.textContent.trim());
-        const deputy = roles.length > 0 && roles.every(r => /^заместитель/i.test(r));
-        dress(root, null, deputy);
-        if (deputy) root.classList.add('fr-deputy');
-        sheets(root, root);
+        // отдельная карточка зама — белая, как все обычные (голубую подложку, как у куратора, убрали — 2026-11)
+        dress(root, null, false);
+        if (root.closest('#view-tree.is-objects')) houses(root); else sheets(root, root);   // у объектов — домики, а не листы
       }
       node.addEventListener('pointerenter', () => highlight(node));
       node.addEventListener('pointerleave', () => highlight(null));

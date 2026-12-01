@@ -6,7 +6,7 @@
 /* ---------- Раздел «Объекты строительства» — в стиле главной: заголовок на фоне, белые карточки дирекций ---------- */
 .obj-panel { padding-top: 8px; padding-bottom: 40px; }   /* внизу страницы — воздух, чтобы карточки не упирались в край */   /* отступ сверху — общий gap главной (16px) + немного воздуха перед заголовком */
 .obj-section { margin: 0 0 16px; font-family: var(--f-exp); font-weight: 600; font-size: 20px; line-height: 1.2; color: var(--black); }
-.obj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.obj-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
 .obj-card { background: #fff; border-radius: 12px; padding: 6px; display: flex; flex-direction: column; }
 .obj-card__head {   /* серая плашка с названием дирекции и руководителем */
   display: flex; flex-direction: column; align-items: flex-start; gap: 10px; text-align: left;
@@ -32,14 +32,15 @@
 /* ---------- Дерево объектов: карточка перевёрнута — объект сверху, ответственный снизу в строку ---------- */
 #view-tree.is-objects .card-v2-multi { flex-direction: column-reverse; }
 #view-tree.is-objects .card-v2-multi .card-v2 { flex-direction: row; align-items: center; }
-#view-tree.is-objects .card-v2-multi .card-v2-mh__header { width: auto; align-self: center; }
-#view-tree.is-objects .card-v2-multi .card-v2-mh__wrap { padding: 0 0 0 14px; height: auto; flex: none; }
+#view-tree.is-objects .card-v2-multi .card-v2-mh__header { width: auto; align-self: stretch; align-items: stretch; }
+#view-tree.is-objects .card-v2-multi .card-v2-mh__wrap { padding: 0 0 0 14px; height: auto; flex: none; justify-content: center; }   /* кусок — столбец (.card-v2__body): аватарка по центру по высоте */
 #view-tree.is-objects .card-v2-multi .card-v2-mh__surface { display: none; }
-#view-tree.is-objects .card-v2-multi .card-v2-mh__body { margin-top: 0; padding: 0 14px 0 10px; justify-content: center; }
+#view-tree.is-objects .card-v2-multi .card-v2-mh__body { margin-top: 0; padding: 0 14px 0 10px; justify-content: center; align-self: stretch; }   /* куски тянутся на всю высоту строки — силуэт без щелей («Мульт» собирает его из них) */
 #view-tree.is-objects .card-v2-multi .card-v2-mh__text { flex: none; }
 #view-tree.is-objects .card-v2-multi__dept-wrap { border-radius: 20px 20px 0 0; }
-/* версии «Мульт / Игра» для объектов не собраны — переключатель в дереве объектов не показываем */
-#view-tree.is-objects .ver-switch { display: none; }
+/* перевёрнутая карточка: кусок с аватаркой — внизу слева, текст — внизу справа; скругления — по низу */
+#view-tree.is-objects .card-v2-multi .card-v2-mh__wrap { border-radius: 0 0 0 20px; }
+#view-tree.is-objects .card-v2-multi .card-v2-mh__body { border-radius: 0 0 20px 0; }
 
 /* найденный объект — мягкая голубая вспышка вокруг плашки */
 #view-tree .card-v2-multi__dept.obj-found { animation: obj-found 2.4s ease-out 1; }
@@ -51,3 +52,183 @@
 
 /* в дереве объектов юридические лица холдинга ни к чему */
 #view-tree.is-objects #btn-legal-open { display: none !important; }
+
+/* ---------- Версии раздела — список в боковой заглушке (вместо серых полосок сверху) ---------- */
+.obj-vers { display: flex; flex-direction: column; gap: 4px; margin: -8px 0 22px; }
+.obj-vers__label { font-size: 11px; line-height: 1.3; letter-spacing: .02em; color: rgba(0, 0, 0, .38); margin: 0 0 4px 12px; }
+.obj-vers__item {
+  position: relative; display: flex; align-items: baseline; gap: 8px; width: 100%;
+  padding: 7px 12px; border: 0; border-radius: var(--r-sm); background: rgba(0, 0, 0, .045);
+  font-family: inherit; font-size: 13px; line-height: 1.2; color: var(--black); text-align: left; cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.obj-vers__item:hover { background: rgba(0, 0, 0, .075); }
+.obj-vers__hint { font-size: 12px; color: rgba(0, 0, 0, .42); }
+.obj-vers__item.is-active { background: rgba(237, 28, 36, .09); color: var(--red); }
+.obj-vers__item.is-active::before {   /* как у активного пункта меню */
+  content: ''; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; border-radius: 2px; background: var(--red);
+}
+
+/* ---------- Версия 2: белый силуэт города одной плашкой, надпись посередине ---------- */
+.obj-panel--city { padding-top: 16px; }
+.obj-city {
+  position: relative; display: block; width: 100%; height: 230px; padding: 0; border: 0; background: none; cursor: pointer;
+  border-radius: 0 0 12px 12px; overflow: hidden;   /* низ скруглён как у белых карточек главной, крыши остаются целыми */
+}
+.obj-city__sky { position: absolute; inset: 0; width: 100%; height: 100%; fill: #fff; transition: transform .35s cubic-bezier(.2, .7, .2, 1); transform-origin: 50% 100%; }
+.obj-city__title {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 96px;   /* = сплошная нижняя полоса силуэта */
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  font-family: var(--f-exp); font-weight: 600; font-size: 22px; line-height: 1.2; color: var(--black);
+  transition: color .15s;
+}
+.obj-city__arrow { width: 20px; height: 20px; flex-shrink: 0; color: rgba(0, 0, 0, .3); transition: transform .2s, color .15s; }
+.obj-city:hover .obj-city__title { color: var(--red); }
+.obj-city:hover .obj-city__arrow { color: var(--red); transform: translateX(4px); }
+.obj-city:hover .obj-city__sky { transform: scaleY(1.04); }   /* город чуть «подрастает» */
+.obj-city:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+
+/* ---------- Страница «Объекты строительства» (версия 2): фон и карточки как на главной ---------- */
+#view-objects { background: #f6f6f6; padding-bottom: 40px; }
+#view-objects .obj-grid { margin-top: 24px; }
+
+/* ---------- Дерево объектов: все карточки одной фиксированной высоты, без лишнего воздуха ----------
+   Верх — плашка объекта (как есть), низ — ответственный: аватарка у левого края, должность не длиннее 2 строк.
+   Головная карточка (дирекция) — такая же, как карточки объектов. */
+#view-tree.is-objects .card-v2-multi .card-v2 { height: 64px; }
+#view-tree.is-objects .card-v2-multi .card-v2-mh__wrap { padding: 0 0 0 10px; }
+#view-tree.is-objects .card-v2-multi .card-v2-mh__body { padding: 0 10px 0 8px; }
+#view-tree.is-objects .card-v2-multi .card-v2-mh__text { min-width: 0; }
+#view-tree.is-objects .card-v2-multi .card-v2__role {
+  flex: none; white-space: normal; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+/* узлы рядов больше не тянем до 196px (раньше выравнивали низкие и высокие карточки) — все одной высоты */
+#view-tree.is-objects .tree-node--bottom { height: auto; }
+
+/* ---------- «Текущая» (основной сайт, index.html): карточка объекта как в макете ----------
+   Белая карточка с отступом 4px, сверху серая плашка объекта (76px), снизу ответственный: круглая аватарка 32px,
+   ФИО и должность в 2 строки. Итог 178×129. */
+/* полотно — серое, как в макете: светлый фон, серые точки и линии */
+.obj-grey #view-tree.is-objects { --canvas-bg: #FAFAFA; --canvas-dot: #D6D6D6; --canvas-line: #C2C2C2; }
+.obj-grey #view-tree.is-objects .card-v2-multi {
+  filter: drop-shadow(0 2px 14px rgba(0, 0, 0, .07));
+  background: #fff; border-radius: 20px; padding: 4px; gap: 4px; box-sizing: content-box;
+}
+.obj-grey #view-tree.is-objects .card-v2-multi .card-v2-mh__wrap,
+.obj-grey #view-tree.is-objects .card-v2-multi .card-v2-mh__body { background: transparent; box-shadow: none; }
+.obj-grey #view-tree.is-objects .card-v2-multi .card-v2 { height: 41px; }
+.obj-grey #view-tree.is-objects .card-v2-multi .card-v2-mh__wrap { padding: 0 0 0 4px; }
+.obj-grey #view-tree.is-objects .card-v2-multi .card-v2-mh__body { padding: 0 4px 0 8px; }
+.obj-grey #view-tree.is-objects .card-v2-multi .card-v2__photo { width: 32px; height: 32px; border-radius: 50%; }
+.obj-grey #view-tree.is-objects .card-v2-multi__dept-wrap { height: 76px; background: transparent; border: 0; border-radius: 0; }
+.obj-grey #view-tree.is-objects .card-v2-multi__dept { border: 0; border-radius: 16px; padding: 0 14px; font-size: 11px; }
+
+/* ---------- «Мульт» (frost.html): вместо листочков из-за карточки выглядывают домики (theme-frost.js) ---------- */
+.theme-frost .fr-houses { position: absolute; z-index: -2; pointer-events: none; }   /* под карточкой; внутри её силуэта обрезаны маской */
+.theme-frost .fr-house {
+  position: absolute; bottom: 0; display: block;
+  transform: translateY(105%); transform-origin: 50% 100%;
+  transition: transform .32s cubic-bezier(.4, 0, .6, 1);
+}
+.theme-frost .fr-house svg { display: block; overflow: visible; filter: drop-shadow(0 4px 6px rgba(30, 70, 120, .16)); }
+/* наведение: домики «вырастают» из-за верхнего края по очереди, с мягким пружинным доводом */
+.theme-frost .fr-peek > .fr-houses .fr-house { transform: translateY(0); transition: transform .7s cubic-bezier(.34, 1.5, .55, 1); }
+.theme-frost .fr-peek > .fr-houses .fr-house:nth-child(2) { transition-delay: .07s; }
+.theme-frost .fr-peek > .fr-houses .fr-house:nth-child(3) { transition-delay: .14s; }
+.theme-frost .fr-peek > .fr-houses .fr-house:nth-child(4) { transition-delay: .21s; }
+@media (prefers-reduced-motion: reduce) { .theme-frost .fr-house, .theme-frost .fr-peek > .fr-houses .fr-house { transition: none; } }
+
+/* ---------- Версия 3: подробный город, «Объекты строительства» — буквами на крыше, как вывеска ЖК ---------- */
+.obj-panel--town { padding-top: 16px; }
+.obj-town {
+  position: relative; display: block; width: 100%; height: 300px; padding: 0; border: 0; background: none; cursor: pointer;
+  border-radius: 0 0 12px 12px; overflow: hidden;
+}
+.obj-town:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+.obj-town__svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* палитра главной: белые дома, серые детали, красный — только акценты (вывеска, козырёк, противовес) */
+.obj-town__far    { fill: #EDEDED; }
+.obj-town__wall   { fill: #fff; }
+.obj-town__side   { fill: #F1F1F1; }
+.obj-town__line   { fill: #ECECEC; }
+.obj-town__roof   { stroke: #DCDCDC; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.obj-town__win    { fill: #ECEEF1; transition: fill .45s ease var(--d, 0s); }
+.obj-town__slab, .obj-town__mast { fill: #D4D4D4; }
+.obj-town__lattice, .obj-town__cable { stroke: #D4D4D4; stroke-width: 1.5; fill: none; }
+.obj-town__weight, .obj-town__canopy { fill: #E2221C; }
+.obj-town__load   { fill: #CFCFCF; }
+.obj-town__door   { fill: #ECEEF1; }
+.obj-town__tree circle { fill: #E4E9E3; }
+.obj-town__trunk  { fill: #D9D9D9; }
+.obj-town__ground { fill: #fff; }
+.obj-town__hook   { transform-box: fill-box; transform-origin: 50% 0; }
+
+/* вывеска: красные буквы на тонкой раме с опорами, стоит на крыше главного дома */
+.obj-sign {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; pointer-events: none;
+}
+.obj-sign__text {
+  font-family: var(--f-exp); font-weight: 600; font-size: 16px; line-height: 1; letter-spacing: .06em;
+  text-transform: uppercase; white-space: nowrap; color: var(--red); padding: 0 6px 4px;
+  transition: text-shadow .3s ease;
+}
+.obj-sign__frame {   /* перекладина и опоры до крыши */
+  align-self: stretch; height: 12px; margin: 0 14px;
+  border-top: 2px solid #CFCFCF;
+  background: repeating-linear-gradient(90deg, #CFCFCF 0 2px, transparent 2px 46px) 0 0 / 100% 100% no-repeat;
+}
+
+/* наведение: город «оживает» — окна загораются вразнобой, вывеска светится, груз на кране качается */
+.obj-town:hover .obj-town__win--lit { fill: #FFE6A6; }
+.obj-town:hover .obj-sign__text { text-shadow: 0 0 10px rgba(226, 34, 28, .45), 0 0 2px rgba(226, 34, 28, .6); }
+.obj-town:hover .obj-town__hook { animation: obj-hook 2.4s ease-in-out infinite; }
+@keyframes obj-hook { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .obj-town:hover .obj-town__hook { animation: none; } .obj-town__win { transition: none; } }
+
+/* ---------- Версия 3, страница «Объекты строительства»: дирекции заголовками, объекты — карточки с рендером ---------- */
+.obj-page--photos { margin-top: 24px; display: flex; flex-direction: column; gap: 32px; }
+.obj-dir__head {   /* заголовок дирекции — ссылка на её дерево */
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 0; margin: 0 0 14px;
+  border: 0; background: none; cursor: pointer; text-align: left;
+}
+.obj-dir__title { font-family: var(--f-exp); font-weight: 600; font-size: 20px; line-height: 1.2; color: var(--black); transition: color .15s; }
+.obj-dir__arrow { width: 18px; height: 18px; color: rgba(0, 0, 0, .3); transition: transform .2s, color .15s; }
+.obj-dir__lead { display: inline-flex; align-items: center; gap: 8px; margin-left: 6px; font-size: 14px; color: #7c7c7c; }
+.obj-dir__lead .obj-ava { background: #fff; }
+.obj-dir__head:hover .obj-dir__title, .obj-dir__head:hover .obj-dir__arrow { color: var(--red); }
+.obj-dir__head:hover .obj-dir__arrow { transform: translateX(3px); }
+.obj-dir__head:focus-visible { outline: 2px solid var(--red); outline-offset: 4px; border-radius: 6px; }
+
+/* сетка — общая ширина колонок у всех дирекций (auto-fill), карточки не уже 280 и не шире ~400 */
+.obj-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+/* карточка: верх карточки объекта из кита — фото 220, скругление 12, затемнение, название и строка под ним */
+.obj-photo {
+  position: relative; display: block; height: 220px; padding: 0; border: 0; border-radius: 12px; overflow: hidden;
+  background: #e2e2e2; cursor: pointer; text-align: left;
+}
+.obj-photo__img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+  transform: scale(var(--flip, 1), 1); transition: transform .3s cubic-bezier(.645, .045, .355, 1);
+}
+/* затемнение — нейтрально-серое (как графит сайта, без синевы кита): ровный слой + плотнее к низу, под текстом */
+.obj-photo__shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(28, 28, 28, .5) 0%, rgba(28, 28, 28, 0) 60%), rgba(28, 28, 28, .28); }
+/* заглушка кита (стройка) сама синеватая — в серый, чтобы не выбивалась */
+.obj-photo--none .obj-photo__img { filter: grayscale(1); }
+.obj-photo--none .obj-photo__shade { background: linear-gradient(to top, rgba(28, 28, 28, .45) 0%, rgba(28, 28, 28, 0) 60%), rgba(28, 28, 28, .18); }
+.obj-photo__titles { position: absolute; left: 16px; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 2px; color: #fff; }
+.obj-photo__name {
+  font-family: var(--f-exp); font-weight: 600; font-size: 18px; line-height: 1.2;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.obj-photo__sub { font-size: 14px; line-height: 1.2; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* наведение: фото чуть увеличивается внутри рамки, по краю — красная обводка сайта */
+.obj-photo::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 1.5px transparent; transition: box-shadow .2s;
+}
+.obj-photo:hover .obj-photo__img, .obj-photo:focus-visible .obj-photo__img { transform: scale(calc(var(--flip, 1) * 1.1), 1.1); }
+.obj-photo:hover::after { box-shadow: inset 0 0 0 1.5px rgba(226, 34, 28, .7); }
+.obj-photo:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .obj-photo__img { transition: none; } }

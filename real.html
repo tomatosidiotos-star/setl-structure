@@ -3292,14 +3292,9 @@ ORG_DATA.board = {
     const kremCards = persons.filter(p => p.dept && inKrem.includes(p.dept.name));
     const at = persons.indexOf(kremCards[0]);
     const krem = { id: 'full-krem', name: 'Кремлёва Е.С.', fullName: 'Кремлёва Екатерина Сергеевна',
-      role: 'Заместитель генерального директора', photo: null, phone: '', email: '', office: '', nested: kremCards,
-      // на сравнение: замы стопкой аватарок справа (рыба)
-      deps: [{ name: 'Соколов А.П.', fullName: 'Соколов Андрей Петрович' }, { name: 'Ильина М.С.', fullName: 'Ильина Мария Сергеевна' }] };
+      role: 'Заместитель генерального директора', photo: null, phone: '', email: '', office: '', nested: kremCards };
     krem.nested = kremCards;
-    const sav = kremCards.findIndex(k => k.dept && k.dept.name === 'Дирекция по качеству');
-    if (sav >= 0) kremCards[sav] = { ...kremCards[sav], deps: [
-      { name: 'Сущевин В.С.', fullName: 'Сущевин Виктор Степанович' }, { name: 'Шилов Р.А.', fullName: 'Шилов Роман Андреевич' },
-      { name: 'Вакуленко Д.А.', fullName: 'Вакуленко Дмитрий Андреевич' }] };
+    // тестовые стопки аватарок замов (Кремлёва, Савенко) убраны — 2026-11; отрисовка (v2PutDepsStack) осталась, если вернут
     const rest = persons.filter(p => !kremCards.some(k => k.id === p.id));
     rest.splice(at, 0, krem);
     // выдуманный зам слева от «Сэтл УН» — пример карточки зама без отдела
@@ -6829,7 +6824,7 @@ buildGlobalSearchIndex();
 restoreFromHash();
 </script>
 <script src="theme-real.js?v=9"></script>
-<script src="version-switch.js?v=6"></script>
+<script src="version-switch.js?v=8"></script>
 <script src="custom-structure.js?v=20261027c"></script>
 <script type="module">
   // Печать — ES-модуль (тот же файл уходит на прод). Здесь без данных: демо берёт их со страницы

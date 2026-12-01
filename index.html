@@ -1605,7 +1605,8 @@ body {
 /* Карточка без отдела (нет плашки снизу) — низ скруглён, как у карточек с отделом */
 .card-v2-multi--nodept .card-v2-mh__body,
 .card-v3__sub--nodept .card-v2-mh__body { border-radius: 0 0 20px 20px; box-shadow: 0 -2px 0 #fff; }   /* подкладка шва — только вверх, вниз не вылезать за карточку */
-.card-v3__sub { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; width: 170px; min-height: 0; filter: drop-shadow(0 0 15px rgba(23,137,190,0.1)); }
+.card-v3__sub { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; width: 170px; min-height: 0; filter: drop-shadow(0 2px 6px rgba(23,137,190,0.16)); }
+/* ↑ мягкая тень вниз (раньше — голубое свечение 15px): внутренние карточки отделяются от белой подложки куратора, без дымки — 2026-11 */
 /* В под-карточках убираем отрицательный margin и даём 5px сверху —
    Surface SVG в под-карточках делаем 50px (как wrap), body margin-top: 0, gap 4px */
 .card-v3__sub .card-v2-mh__surface { height: 50px; }
@@ -2044,7 +2045,7 @@ body {
 
   </style>
   <link rel="stylesheet" href="print.css?v=20261109b"><!-- ?v= — версия: после обновления браузер берёт новый файл, а не кэш -->
-<link rel="stylesheet" href="objects.css?v=7"><!-- раздел «Объекты строительства» на главной (деревья объектов — на digital.html) -->
+<link rel="stylesheet" href="objects.css?v=22"><!-- раздел «Объекты строительства» на главной; деревья объектов — «Текущая» здесь, «Мульт» и «Цифра» на своих страницах -->
 </head>
 <body>
 <div class="demo-layout">
@@ -3292,14 +3293,9 @@ ORG_DATA.board = {
     const kremCards = persons.filter(p => p.dept && inKrem.includes(p.dept.name));
     const at = persons.indexOf(kremCards[0]);
     const krem = { id: 'full-krem', name: 'Кремлёва Е.С.', fullName: 'Кремлёва Екатерина Сергеевна',
-      role: 'Заместитель генерального директора', photo: null, phone: '', email: '', office: '', nested: kremCards,
-      // на сравнение: замы стопкой аватарок справа (рыба)
-      deps: [{ name: 'Соколов А.П.', fullName: 'Соколов Андрей Петрович' }, { name: 'Ильина М.С.', fullName: 'Ильина Мария Сергеевна' }] };
+      role: 'Заместитель генерального директора', photo: null, phone: '', email: '', office: '', nested: kremCards };
     krem.nested = kremCards;
-    const sav = kremCards.findIndex(k => k.dept && k.dept.name === 'Дирекция по качеству');
-    if (sav >= 0) kremCards[sav] = { ...kremCards[sav], deps: [
-      { name: 'Сущевин В.С.', fullName: 'Сущевин Виктор Степанович' }, { name: 'Шилов Р.А.', fullName: 'Шилов Роман Андреевич' },
-      { name: 'Вакуленко Д.А.', fullName: 'Вакуленко Дмитрий Андреевич' }] };
+    // тестовые стопки аватарок замов (Кремлёва, Савенко) убраны — 2026-11; отрисовка (v2PutDepsStack) осталась, если вернут
     const rest = persons.filter(p => !kremCards.some(k => k.id === p.id));
     rest.splice(at, 0, krem);
     // выдуманный зам слева от «Сэтл УН» — пример карточки зама без отдела
@@ -5007,7 +5003,8 @@ function buildTreeV2(data) {
   svg.innerHTML = '';
   CONNECTOR_HSEGS = [];
 
-  const V2_CW = 170, V2_CH = 196;
+  // высота карточки — шаг рядов; в деревьях объектов карточки ниже (objects.js задаёт OBJ_CARD_H), иначе ряды уезжают вниз
+  const V2_CW = 170, V2_CH = (data && data.objects && window.OBJ_CARD_H) || 196;
   const V2_INNER_CW = 170, V2_NESTED_GAP = 9;
   const VG1 = 120, VG2 = 120, HG = 80, HG_SLOT = 120, HG_GROUP = 120, START_X = 60, START_Y = 40;
 
@@ -6826,10 +6823,12 @@ function bindV2PersonEvents(p, breadcrumbs) {
    ИНИЦИАЛИЗАЦИЯ
 ==================================================================== */
 buildGlobalSearchIndex();
-restoreFromHash();
+// дерево объектов (#tree/…/obj-…) откроется после objects.js — тут его данных ещё нет
+if (!/^#tree\/[^/]+\/obj-/.test(location.hash)) restoreFromHash();
 </script>
-<script src="objects.js?v=3"></script>
-<script src="version-switch.js?v=6"></script>
+<script src="objects.js?v=17"></script>
+<script src="current-lines.js?v=1"></script><!-- «Текущая»: точки на концах линий и красная подсветка пути при наведении -->
+<script src="version-switch.js?v=8"></script>
 <script src="custom-structure.js?v=20261027c"></script>
 <script type="module">
   // Печать — ES-модуль (тот же файл уходит на прод). Здесь без данных: демо берёт их со страницы
