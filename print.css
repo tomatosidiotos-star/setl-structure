@@ -268,6 +268,9 @@ body.pp-open { overflow: hidden; }
 .pp-link.from-bus::after { top: 12px; }
 .pp-link.to-bus::after { bottom: 12px; }
 .pp-lvl.has-kids { margin-bottom: 24px; }
+/* команда руководителей блока — карточка под ними шириной в их ряд (--n карточек по 220 + зазоры 12) */
+.pp-card--team { width: calc(var(--n, 1) * 220px + (var(--n, 1) - 1) * 12px); box-sizing: border-box; }
+.pp-card--team .pp-team { margin-top: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); column-gap: 12px; }
 /* без руководителей блока: колонки сами по себе — без шины и стволов, ряды плотнее */
 .pp-chart--no-heads .pp-col::before, .pp-chart--no-heads .pp-col::after,
 .pp-chart--no-heads .pp-corridor::after { display: none; }

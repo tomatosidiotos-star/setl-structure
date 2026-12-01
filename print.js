@@ -213,16 +213,20 @@ function ppFromPayload(P) {
   const roots = [...members.keys()].filter(id => !parentOf.has(id)).sort((a, b) => ord(a) - ord(b));
   // Как в component.php: у группы один ребёнок («Управление») — его дети идут верхним уровнем,
   // а его руководители — руководители блока (head.sup)
-  let cards;
-  if (roots.length === 1 && kidsOf.has(roots[0])) cards = node(roots[0]).children;
+  // команда самого «Управления» (помощники, ассистенты, сотрудники) — это команда руководителей блока:
+  // печатается под их карточками (раньше терялась вместе с узлом)
+  let cards, headsTeam = [];
+  if (roots.length === 1 && kidsOf.has(roots[0])) { const top = node(roots[0]); cards = top.children; headsTeam = top.team; }
   else cards = roots.map(node);
   const heads = ((P.head && P.head.sup) || []).map(u => person(u)).filter(Boolean);
+  const headIds = new Set(heads.map(h => h.id));
+  headsTeam = headsTeam.filter(p => !headIds.has(p.id));   // руководители блока — карточками, не в команде
   // Совет директоров — если пришёл в данных (role — подпись в совете, иначе должность)
   const B = P.board;
   const boardMembers = B ? (B.members || []).map(u => person(u, u.role)).filter(Boolean) : [];
   const board = boardMembers.length ? { label: B.label || 'Совет директоров', members: boardMembers,
     executive: B.executive ? person(B.executive, B.executive.role) : null } : null;
-  return { heads, board, cards };
+  return { heads, headsTeam, board, cards };
 }
 
 /* ---------- Демо-сайт: данные со страницы (ORG_DATA, state) ----------
@@ -315,8 +319,9 @@ function ppBuildChain(data) {
     treeLabel: B.label, people: [], team: [], children: [] });
   if (B && B.executive) chain.push({ uid: 'top-exec', kind: 'exec', person: B.executive,
     treeLabel: `${B.executive.fullName} — ${B.executive.role.toLowerCase()}`, people: [], team: [], children: [] });
+  const headsTeam = data.headsTeam || [];
   if (heads.length) chain.push({ uid: 'top-heads', kind: 'heads', heads,
-    treeLabel: 'Руководители блока: ' + heads.map(h => h.name).join(', '), people: [], team: [], children: [] });
+    treeLabel: 'Руководители блока: ' + heads.map(h => h.name).join(', '), people: headsTeam.map(p => p.id), team: headsTeam, children: [] });
   chain.forEach((n, i) => { n.children = i < chain.length - 1 ? [chain[i + 1]] : data.cards; });
   data.chain = chain;
   data.roots = chain.length ? [chain[0]] : data.cards;
@@ -334,7 +339,7 @@ function ppTop() {
   const ex = id => pp.excluded.has(id);
   const levels = pp.data.chain.filter(n => !ex(n.uid)).map(n =>
     n.kind === 'board' ? { kind: 'board', people: n.members, label: n.label }
-    : n.kind === 'exec' ? { kind: 'exec', people: [n.person] } : { kind: 'heads', people: n.heads });
+    : n.kind === 'exec' ? { kind: 'exec', people: [n.person] } : { kind: 'heads', people: n.heads, team: n.team });
   return { levels, cols: ppVisibleKids(pp.data.cards) };   // верхние из отмеченных: группа без дирекции — сама колонка
 }
 
@@ -908,7 +913,7 @@ function ppContentHTML(sheet, lay) {
   // блока: это разные роли
   return `
     <div class="pp-chart${levels.length ? '' : ' pp-chart--no-heads'}${wide ? ' pp-chart--wide' : ''}">
-      ${ppLevelsHTML(levels, cols.length > 0)}
+      ${ppLevelsHTML(levels, cols.length > 0, sheet.overview)}
       ${cols.length ? ppRowsHTML(sheet, lay) : ''}
     </div>`;
 }
@@ -916,19 +921,25 @@ function ppContentHTML(sheet, lay) {
 // Уровни над колонками, соединённые вертикальными линиями. У уровня из нескольких карточек —
 // шина: снизу, если от него линия идёт дальше вниз (совет), сверху — если в него приходит линия
 // (руководители блока под советом). Последний уровень ведёт к шине колонок (has-kids)
-function ppLevelsHTML(levels, hasCols) {
+function ppLevelsHTML(levels, hasCols, overview) {
   const many = lv => !!lv.people && lv.people.length > 1;
   return levels.map((lv, i) => {
     const multi = many(lv);
-    const busTop = multi && i > 0, busBottom = multi && i < levels.length - 1;
+    // команда руководителей блока (помощники, ассистенты…) — с галочкой «Сотрудники», не на общей схеме:
+    // отдельной карточкой под ними, шириной в их ряд; линия к колонкам идёт уже от неё
+    const team = pp.team && !overview && lv.team && lv.team.length ? lv.team : null;
+    const busTop = multi && i > 0, busBottom = multi && i < levels.length - 1 && !team;
     const prevBus = i > 0 && many(levels[i - 1]);
+    const kids = (i === levels.length - 1 && hasCols) || (team && i < levels.length - 1);
     const cls = ['pp-lvl', `pp-lvl--${lv.kind}`, busTop ? 'bus-top' : '', busBottom ? 'bus-bottom' : '',
-      i === levels.length - 1 && hasCols ? 'has-kids' : ''].filter(Boolean).join(' ');
+      kids && !team ? 'has-kids' : ''].filter(Boolean).join(' ');
+    const teamHTML = team ? `<div class="pp-link"></div><div class="pp-lvl pp-lvl--team${kids ? ' has-kids' : ''}">`
+      + `<div class="pp-card pp-card--team" style="--n:${lv.people.length}"><div class="pp-team">${team.map(p => ppMemberHTML(p)).join('')}</div></div></div>` : '';
     const link = i > 0 ? `<div class="pp-link${prevBus ? ' from-bus' : ''}${busTop ? ' to-bus' : ''}"></div>` : '';
     const label = lv.label ? `<div class="pp-lvl__label">${ppEsc(lv.label)}</div>` : '';
     const cardsHTML = lv.node ? ppCardHTML(lv.node, 'pp-card--head pp-card--branch', true)   // ветка: со своим отделом, счётчиком и сотрудниками
       : lv.people.map(h => ppCardHTML({ person: h }, 'pp-card--head')).join('');
-    return `${link}<div class="pp-lvl-wrap">${label}<div class="${cls}">${cardsHTML}</div></div>`;
+    return `${link}<div class="pp-lvl-wrap">${label}<div class="${cls}">${cardsHTML}</div>${teamHTML}</div>`;
   }).join('');
 }
 
@@ -1881,7 +1892,7 @@ function ppPages(sheet, cols, lay, Hp, top0, n) {
     }).join('');
     const wide = pp.layout === 'auto' ? ' pp-chart--wide' : '';
     const html = p === 0
-      ? `<div class="pp-chart${sheet.levels.length ? '' : ' pp-chart--no-heads'}${wide}">${ppLevelsHTML(sheet.levels, true)}<div class="pp-cols${n === 1 ? ' single' : ''}">${colHTML}</div></div>`
+      ? `<div class="pp-chart${sheet.levels.length ? '' : ' pp-chart--no-heads'}${wide}">${ppLevelsHTML(sheet.levels, true, sheet.overview)}<div class="pp-cols${n === 1 ? ' single' : ''}">${colHTML}</div></div>`
       : `<div class="pp-chart pp-chart--no-heads pp-chart--cont${wide}"><div class="pp-cols">${colHTML}</div></div>`;
     out.push({ html, size: ppMeasure(html) });
   }
