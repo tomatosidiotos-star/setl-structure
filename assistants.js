@@ -98,6 +98,14 @@
     .vm-row-info > .ast-line { margin-top: 2px; }
     .vm-wz-text > .ast-line { margin-top: 2px; }
     .vm-row-name.ast-wrap, .vm-row-role.ast-wrap { white-space: normal; }
+    /* перечень по строкам: «Помогает:» и ниже пункты с точками */
+    .ast-ul { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-family: var(--f-exp); font-size: 13px; line-height: 1.35; color: #aaa; }
+    .ast-ul li { position: relative; padding-left: 14px; }
+    .ast-ul li::before { content: ''; position: absolute; left: 3px; top: .6em; width: 4px; height: 4px; border-radius: 50%; background: #c0c0c0; }
+    .ast-ul .ast-link { color: #3c83f6; cursor: pointer; }
+    .ast-ul .ast-link:hover { text-decoration: underline; }
+    /* аватарки и иконки отделов — к верху карточки, когда в ней несколько строк */
+    #ast-out .vm-row, .vm-row:has(> .vm-row-info > .ast-line) { align-items: flex-start; }
 
     #btn-ast-open { margin-left: 16px; }
     /* Панель «Список помощников» */
@@ -108,14 +116,7 @@
     .ast-seg button:hover { color: var(--black); }
     .ast-seg button.on { background: #fff; color: var(--black); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
     .ast-seg button:focus-visible { outline: 3px solid rgba(60,131,246,0.3); }
-    .ast-search { position: relative; }
-    .ast-search input { width: 100%; box-sizing: border-box; height: 40px; padding: 0 36px 0 36px; border: 1px solid #e1e1e1; border-radius: 10px;
-      font-family: var(--f-exp); font-size: 14px; color: var(--black); background: #fff; outline: none; }
-    .ast-search input:focus { border-color: #3c83f6; box-shadow: 0 0 0 3px rgba(60,131,246,0.15); }
-    .ast-search > svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; }
-    .ast-search .ast-clear { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); border: 0; background: none; cursor: pointer; color: #aaa; padding: 2px; display: none; line-height: 0; }
-    .ast-search .ast-clear:hover { color: var(--black); }
-    .ast-search.has-val .ast-clear { display: block; }
+    .ast-tools .search-wrap { flex: none; }
     .ast-group { display: flex; flex-direction: column; gap: 8px; }
     .ast-group + .ast-group { margin-top: 24px; }
     .ast-empty { font-family: var(--f-exp); font-size: 14px; color: #aaa; padding: 24px 0; text-align: center; }
@@ -162,6 +163,9 @@
     const rest = cut ? `<span class="ast-rest" hidden>, ${list.slice(max).map(link).join(', ')}</span>, <span class="ast-more">ещё ${list.length - max}</span>` : '';
     return `<div class="ast-line">${label}: ${shown}${rest}</div>`;
   }
+  // «Подпись:» и ниже пункты по одному на строке (items — готовый html)
+  const ulist = (label, items) => items.length ? `<div class="ast-line">${label}:</div><ul class="ast-ul">${items.map(i => `<li>${i}</li>`).join('')}</ul>` : '';
+  const astLinks = list => list.map(a => `<span class="ast-link" data-ast-id="${a.id}">${escHtml(a.name)}</span>`).join(', ');
   const plural = (list, one, many) => list.length > 1 ? many : one;
   const astLabel = list => plural(list, 'Ассистент', 'Ассистенты');
   const nodeLabel = list => plural(list, 'Помощник', 'Помощники');
@@ -293,9 +297,9 @@
   function groupsFor(list) {
     if (mode === 'ast') {
       const row = a => ({ hay: [a.fullName, ...a._ast.targets.map(t => t.type === 'person' ? (reg(t.id) || t.ref).fullName : t.name + ' ' + ((headOfDept(t.id) || {}).fullName || ''))].join(' '),
-        html: vmPersonRow(a, { extra: `<div class="ast-line">Помогает: ${a._ast.targets.map(t => t.type === 'person'
+        html: vmPersonRow(a, { extra: ulist('Помогает', a._ast.targets.map(t => t.type === 'person'
           ? `<span class="ast-link" data-person-id="${t.id}">${escHtml((reg(t.id) || t.ref).name)}</span>`
-          : `<span class="ast-link" data-dept-id="${t.id}">${escHtml(t.name)}</span>`).join(', ')}</div>` }) });
+          : `<span class="ast-link" data-dept-id="${t.id}">${escHtml(t.name)}</span>`)) }) });
       const by = kind => list.filter(a => a.role === kind).sort((x, y) => surname(x).localeCompare(surname(y), 'ru')).map(row);
       return [['Персональные ассистенты', by(PERSONAL)], ['Административные помощники', by(ADMIN)]];
     }
@@ -307,7 +311,8 @@
         else { const h = headOfDept(t.id); if (!h) return; const g = get(reg(h.id) || h); if (!g.depts.has(t.id)) g.depts.set(t.id, []); g.depts.get(t.id).push(a); }
       }));
       const rows = [...H.values()].sort((x, y) => surname(x.p).localeCompare(surname(y.p), 'ru')).map(g => {
-        const lines = line(astLabel(g.own), g.own, 9) + [...g.depts].map(([did, l]) => line(`${nodeLabel(l)} — ${escHtml((V2_DEPT_REG[did] || {}).name || '')}`, l, 9)).join('');
+        const lines = line(astLabel(g.own), g.own, 9) + ulist(g.depts.size > 1 ? 'Помощники отделов' : 'Помощники отдела',
+          [...g.depts].map(([did, l]) => `<span class="ast-link" data-dept-id="${did}">${escHtml(((V2_DEPT_REG[did] || {}).name || '').replace(/\n/g, ' '))}</span> — ${astLinks(l)}`));
         const all = [...g.own, ...[...g.depts.values()].flat()];
         return { hay: [g.p.fullName, g.p.role, ...all.map(a => a.fullName), ...[...g.depts.keys()].map(d => (V2_DEPT_REG[d] || {}).name)].join(' '),
           html: vmPersonRow(g.p, { extra: lines }) };
@@ -358,10 +363,10 @@
     const body = document.getElementById('sp-body');
     body.innerHTML = `<div class="ast-tools">
         <div class="ast-seg" role="tablist" aria-label="Группировать по">${MODES.map(([k, t]) => `<button type="button" role="tab" data-mode="${k}" class="${k === mode ? 'on' : ''}" aria-selected="${k === mode}">${t}</button>`).join('')}</div>
-        <div class="ast-search${query ? ' has-val' : ''}">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="6.5" cy="6.5" r="4" stroke="#7c7c7c" stroke-width="1.5"/><line x1="9.5" y1="9.5" x2="13.5" y2="13.5" stroke="#7c7c7c" stroke-width="1.5" stroke-linecap="round"/></svg>
-          <input type="text" id="ast-q" placeholder="Помощник, руководитель или подразделение" value="${escHtml(query)}" autocomplete="off">
-          <button type="button" class="ast-clear" aria-label="Очистить">${SVG_REMOVE}</button>
+        <div class="search-wrap">
+          <input type="text" class="search-input" id="ast-q" placeholder="ФИО или подразделение" value="${escHtml(query)}" autocomplete="off">
+          <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M18.5 18.5L22 22M21 11.5C21 6.25329 16.7467 2 11.5 2C6.25329 2 2 6.25329 2 11.5C2 16.7467 6.25329 21 11.5 21C16.7467 21 21 16.7467 21 11.5Z" stroke="currentColor" vector-effect="non-scaling-stroke" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <button type="button" class="search-clear" aria-label="Очистить поиск" title="Очистить"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M21 3L3 21M21 21L3 3" stroke="currentColor" vector-effect="non-scaling-stroke" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
       </div><div id="ast-out"></div>`;
     body.querySelectorAll('.ast-seg button').forEach(b => b.addEventListener('click', () => {
@@ -370,9 +375,9 @@
       body.querySelectorAll('.ast-seg button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
       renderList();
     }));
-    const q = body.querySelector('#ast-q'), wrap = body.querySelector('.ast-search');
-    q.addEventListener('input', () => { query = q.value.trim(); wrap.classList.toggle('has-val', !!q.value); renderList(); });
-    wrap.querySelector('.ast-clear').addEventListener('click', () => { q.value = ''; query = ''; wrap.classList.remove('has-val'); renderList(); q.focus(); });
+    const q = body.querySelector('#ast-q');
+    q.addEventListener('input', () => { query = q.value.trim(); renderList(); });
+    setupSearchClear(body.querySelector('.search-wrap'));   // крестик сброса — как у поиска сайта
     renderList();
     body.scrollTop = 0;
     openPanel();
