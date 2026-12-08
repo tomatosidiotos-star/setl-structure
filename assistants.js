@@ -1,0 +1,411 @@
+/* ====================================================================
+   Помощники и ассистенты — пример на «Тестовом блоке» (РЫБА: имена, телефоны выдуманные).
+   Два вида привязки, как будет в 1С:
+   — к узлу (отдел, дирекция) — административный помощник: остаётся на месте при смене руководителя;
+   — к сотруднику — персональный ассистент: уходит вместе с человеком.
+   Где видно:
+   — в шапке блока ссылка «Список помощников (N)» → панель со списком и тремя группировками
+     (по помощникам / по руководителям / по подразделениям) и поиском по всем трём;
+   — карточка сотрудника: свои ассистенты, «Помогает» (у самих помощников), помощники отделов
+     в «Возглавляет», помощники и ассистенты на каждом шаге «Места в структуре»;
+   — карточка подразделения: ассистенты у руководителя, помощники у отделов и в «Месте в структуре»;
+   — главная: у совета директоров вместо их контактов — ассистенты с контактами.
+   Логику сайта не трогает: оборачивает функции модалок и дописывает строки после отрисовки.
+==================================================================== */
+(function () {
+  const BLOCK = 'constructionFull';
+  const PERSONAL = 'Персональный ассистент', ADMIN = 'Административный помощник';
+
+  /* ---------- База (рыба) ----------
+     to: 'p:Фамилия И.О.' — сотрудник, 'd:Название узла' — узел.
+     unit — подпись узла для группировки «по подразделениям», если руководитель не возглавляет отдел на доске */
+  const DB = [
+    ['ast-1',  'Снегирёва Алина Олеговна',   PERSONAL, ['p:Влащенко И.С.']],
+    ['ast-2',  'Иволгина Полина Сергеевна',  PERSONAL, ['p:Еременко И.А.']],
+    ['ast-3',  'Чайкина Дарья Ильинична',    PERSONAL, ['p:Ершов В.В.']],
+    ['ast-4',  'Пеночкина Яна Викторовна',   PERSONAL, ['p:Ершов В.В.']],
+    ['ast-5',  'Зябликова Ксения Андреевна', ADMIN,    ['d:Руководитель по административной работе и аудиту объектов строительства', 'd:Служба по режиму']],
+    // у департамента персонала — трое помощников узла и двое ассистентов у руководителя
+    ['ast-6',  'Малиновкина Ольга Игоревна', ADMIN,    ['d:Департамент персонала и организационного развития']],
+    ['ast-7',  'Щеглова Анна Романовна',     ADMIN,    ['d:Департамент персонала и организационного развития', 'd:Отдел по подбору персонала']],
+    ['ast-8',  'Корольков Денис Ильич',      ADMIN,    ['d:Департамент персонала и организационного развития']],
+    ['ast-9',  'Овсянкина Мария Глебовна',   PERSONAL, ['p:Ермакова М.В.']],
+    ['ast-10', 'Клестова Елена Тимуровна',   PERSONAL, ['p:Ермакова М.В.']],
+    ['ast-11', 'Куликова Софья Павловна',    ADMIN,    ['d:Юридический департамент', 'd:Департамент внутреннего контроля']],
+    ['ast-12', 'Дроздова Нина Аркадьевна',   ADMIN,    ['d:Дирекция по строительству №1', 'd:Дирекция по строительству №2']],
+    // одна и та же — ассистент руководителя и помощник узла (смешанная привязка)
+    ['ast-13', 'Чижова Вероника Олеговна',   ADMIN,    ['p:Кремлёва Е.С.', 'd:Административный департамент']],
+  ];
+  const UNIT = { 'Влащенко И.С.': 'Управление строительного блока', 'Еременко И.А.': 'Управление строительного блока',
+    'Ершов В.В.': 'Департамент строительства', 'Кремлёва Е.С.': 'Направление заместителя генерального директора' };
+  // совет директоров на главной: ассистенты вместо контактов самих топов
+  const BOARD = {
+    d1: [['ast-b1', 'Ласточкина Вера Павловна'], ['ast-b2', 'Сорокина Ирина Денисовна']],
+    d2: [['ast-b3', 'Стрижова Алёна Юрьевна']],
+    d3: [['ast-b4', 'Кукушкина Лидия Сергеевна']],
+  };
+
+  let n = 0;
+  const mk = (id, fullName, role) => {
+    const [f, i, o] = fullName.split(' '); n++;
+    return { id, fullName, name: `${f} ${i[0]}.${o[0]}.`, role, photo: null,
+      phone: `+7 (812) 000-${String(40 + n).padStart(2, '0')}-${String(10 + n * 7 % 90).padStart(2, '0')}`,
+      email: `assistant${n}@example.ru`, office: String(200 + n * 3), _ast: { targets: [] } };
+  };
+
+  /* ---------- Раскладка базы по дереву «Тестового блока» ---------- */
+  const tree = ORG_DATA.trees && ORG_DATA.trees[BLOCK];
+  const LIST = [];
+  if (tree) {
+    const byName = {}, byDept = {};
+    (function walk(p) {
+      if (!p || typeof p !== 'object') return;
+      if (p.id && p.name && !byName[p.name]) byName[p.name] = p;
+      if (p.dept && p.dept.id && p.dept.name && !byDept[p.dept.name]) byDept[p.dept.name] = { id: p.dept.id, dept: p.dept, head: p };
+      (p.nested || []).forEach(walk); (p.children || []).forEach(walk);
+    })({ nested: [...(tree.heads || []), ...(tree.persons || [])] });
+
+    DB.forEach(([id, fullName, role, to]) => {
+      const a = mk(id, fullName, role);
+      to.forEach(t => {
+        const key = t.slice(2);
+        if (t[0] === 'p' && byName[key]) {
+          const p = byName[key];
+          (p.assistants = p.assistants || []).push(a);
+          a._ast.targets.push({ type: 'person', id: p.id, ref: p, unit: UNIT[key] || '' });
+        } else if (t[0] === 'd' && byDept[key]) {
+          const { id: did, dept, head } = byDept[key];
+          (dept.modal.assistants = dept.modal.assistants || []).push(a);
+          a._ast.targets.push({ type: 'dept', id: did, name: key, head });
+        }
+      });
+      if (a._ast.targets.length) LIST.push(a);
+    });
+    tree.assistantsList = LIST;
+  }
+  (ORG_DATA.directors || []).forEach(d => {
+    d.assistants = (BOARD[d.id] || []).map(([id, fn]) => mk(id, fn, PERSONAL));
+  });
+
+  /* ---------- Стили ---------- */
+  const css = document.createElement('style');
+  css.textContent = `
+    .ast-line { font-family: var(--f-exp); font-size: 13px; color: #aaa; line-height: 1.35; }
+    .ast-line .ast-link { color: #3c83f6; cursor: pointer; }
+    .ast-line .ast-link:hover { text-decoration: underline; }
+    .ast-line .ast-more { color: #7c7c7c; cursor: pointer; border-bottom: 1px dashed #c0c0c0; }
+    .ast-line .ast-more:hover { color: var(--black); }
+    .vm-row-info > .ast-line { margin-top: 2px; }
+    .vm-wz-text > .ast-line { margin-top: 2px; }
+    .vm-row-name.ast-wrap, .vm-row-role.ast-wrap { white-space: normal; }
+
+    #btn-ast-open { margin-left: 16px; }
+    /* Панель «Список помощников» */
+    .ast-tools { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; position: sticky; top: -24px; z-index: 2; background: #fff; padding: 24px 0 12px; margin-top: -24px; }
+    .ast-seg { display: flex; padding: 3px; gap: 2px; background: #f2f2f2; border-radius: 10px; }
+    .ast-seg button { flex: 1; min-width: 0; border: 0; background: none; padding: 8px 6px; border-radius: 8px; cursor: pointer;
+      font-family: var(--f-exp); font-size: 13px; color: #7c7c7c; line-height: 1.2; transition: background .15s, color .15s; }
+    .ast-seg button:hover { color: var(--black); }
+    .ast-seg button.on { background: #fff; color: var(--black); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    .ast-seg button:focus-visible { outline: 3px solid rgba(60,131,246,0.3); }
+    .ast-search { position: relative; }
+    .ast-search input { width: 100%; box-sizing: border-box; height: 40px; padding: 0 36px 0 36px; border: 1px solid #e1e1e1; border-radius: 10px;
+      font-family: var(--f-exp); font-size: 14px; color: var(--black); background: #fff; outline: none; }
+    .ast-search input:focus { border-color: #3c83f6; box-shadow: 0 0 0 3px rgba(60,131,246,0.15); }
+    .ast-search > svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+    .ast-search .ast-clear { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); border: 0; background: none; cursor: pointer; color: #aaa; padding: 2px; display: none; line-height: 0; }
+    .ast-search .ast-clear:hover { color: var(--black); }
+    .ast-search.has-val .ast-clear { display: block; }
+    .ast-group { display: flex; flex-direction: column; gap: 8px; }
+    .ast-group + .ast-group { margin-top: 24px; }
+    .ast-empty { font-family: var(--f-exp); font-size: 14px; color: #aaa; padding: 24px 0; text-align: center; }
+    .ast-row-static { cursor: default; }
+    .ast-row-static:hover { background: transparent; }
+
+    /* Совет директоров: ассистент с контактами */
+    .ast-card { border: 1px solid #ebebeb; border-radius: 10px; overflow: hidden; }
+    .ast-card__head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+    .ast-card .vm-contact-row { border-top: 1px solid #ebebeb; }
+    .ast-card + .ast-card { margin-top: 4px; }
+  `;
+  document.head.appendChild(css);
+
+  /* ---------- Помощники в данных сайта ---------- */
+  const reg = id => (typeof V2_PERSON_REG !== 'undefined' && V2_PERSON_REG[id]) || null;
+  const personalOf = pid => ((reg(pid) || {}).assistants || []);
+  const nodeOf = did => (typeof V2_DEPT_REG !== 'undefined' && V2_DEPT_REG[did]) ? (V2_DEPT_REG[did].assistants || []) : [];
+  const headOfDept = did => reg(V2_DEPT_HEAD_MAP[did]) || ((V2_DEPT_REG[did] || {}).managers || [])[0] || null;
+
+  // реестр: персональные ассистенты тоже открываются карточкой, «место» — под своим руководителем
+  const origRegs = buildV2Registries;
+  buildV2Registries = function (data) {   // eslint-disable-line no-global-assign
+    origRegs(data);
+    (data.assistantsList || []).forEach(a => {
+      V2_PERSON_REG[a.id] = a;
+      if (V2_CRUMB_MAP[a.id]) return;
+      const t = a._ast.targets[0];
+      if (t.type === 'person') {
+        const p = V2_PERSON_REG[t.id];
+        V2_CRUMB_MAP[a.id] = [...(V2_CRUMB_MAP[t.id] || []), { label: p.fullName || p.name, type: 'person', id: p.id }];
+      } else {
+        V2_CRUMB_MAP[a.id] = [...(V2_DEPT_CRUMB_MAP[t.id] || []), { label: (t.name || '').replace(/\n/g, ' '), type: 'dept', id: t.id }];
+      }
+    });
+  };
+
+  /* ---------- Строка «Ассистенты: А, Б, ещё 2» ---------- */
+  function line(label, list, max = 2) {
+    if (!list || !list.length) return '';
+    const link = a => `<span class="ast-link" data-ast-id="${a.id}">${escHtml(a.name)}</span>`;
+    const cut = list.length > max + 1;
+    const shown = (cut ? list.slice(0, max) : list).map(link).join(', ');
+    const rest = cut ? `<span class="ast-rest" hidden>, ${list.slice(max).map(link).join(', ')}</span>, <span class="ast-more">ещё ${list.length - max}</span>` : '';
+    return `<div class="ast-line">${label}: ${shown}${rest}</div>`;
+  }
+  const plural = (list, one, many) => list.length > 1 ? many : one;
+  const astLabel = list => plural(list, 'Ассистент', 'Ассистенты');
+  const nodeLabel = list => plural(list, 'Помощник', 'Помощники');
+
+  function wireLines(root) {
+    root.querySelectorAll('.ast-link[data-ast-id]').forEach(el => {
+      if (el.dataset.astWired) return; el.dataset.astWired = '1';
+      el.addEventListener('click', e => { e.stopPropagation(); openV2PersonModal(el.dataset.astId, null); });
+    });
+    root.querySelectorAll('.ast-more').forEach(el => {
+      if (el.dataset.astWired) return; el.dataset.astWired = '1';
+      el.addEventListener('click', e => {
+        e.stopPropagation();
+        el.previousElementSibling.hidden = false;
+        el.previousSibling.remove();   // запятая перед «ещё N»
+        el.remove();
+      });
+    });
+  }
+  const html2el = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+  const addTo = (host, html) => { if (html && host) host.insertAdjacentHTML('beforeend', html); };
+
+  // строки у отделов (Возглавляет / Отделы)
+  function decorateDeptRows(inner) {
+    inner.querySelectorAll('.vm-row--dept[data-dept-id]').forEach(row => {
+      if (row.querySelector('.ast-line')) return;
+      addTo(row.querySelector('.vm-row-info'), line(nodeLabel(nodeOf(row.dataset.deptId)), nodeOf(row.dataset.deptId)));
+    });
+  }
+  // «Место в структуре»: помощники узла и ассистенты руководителя на каждом шаге
+  function decorateWizard(inner, crumbs) {
+    inner.querySelectorAll('.vm-wz-label[data-crumb-idx]').forEach(lbl => {
+      const c = (crumbs || [])[+lbl.dataset.crumbIdx], host = lbl.parentElement;
+      if (!c || host.querySelector('.ast-line')) return;
+      if (c.type === 'block' && c.data) {
+        const list = (c.data.heads || []).flatMap(h => personalOf(h.id));
+        addTo(host, line(plural(c.data.heads || [], astLabel(list), 'Ассистенты руководителей'), list, 3));
+      } else if (c.type === 'person') {
+        addTo(host, line(astLabel(personalOf(c.id)), personalOf(c.id)));
+      } else if (c.type === 'dept') {
+        addTo(host, line(nodeLabel(nodeOf(c.id)), nodeOf(c.id)));
+        const h = headOfDept(c.id);
+        if (h) addTo(host, line(plural(personalOf(h.id), 'Ассистент руководителя', 'Ассистенты руководителя'), personalOf(h.id)));
+      }
+    });
+  }
+  const section = (title, rows) => `<div class="vm-section ast-section"><div class="vm-section-title">${title}</div>${rows}</div>`;
+  const deptRowHtml = (did, name, head) => {
+    const h = head ? `<div class="vm-dept-mgr"><span class="vm-dept-mgr-name">${escHtml(head.fullName || head.name)}</span>${head.role ? `<span class="vm-dept-mgr-sep">•</span><span class="vm-dept-mgr-role">${escHtml(head.role.replace(/\n/g, ' '))}</span>` : ''}</div>` : '';
+    return `<div class="vm-row vm-row--dept" data-dept-id="${did}"><div class="vm-ava-dept">${SVG_DEPT}</div><div class="vm-row-info"><div class="vm-row-name">${escHtml(name.replace(/\n/g, ' '))}</div>${h}</div></div>`;
+  };
+
+  /* ---------- Карточка сотрудника ---------- */
+  const origBindPerson = bindV2PersonEvents;
+  bindV2PersonEvents = function (p, crumbs) {   // eslint-disable-line no-global-assign
+    origBindPerson(p, crumbs);
+    const inner = document.getElementById('vm-inner');
+    const contacts = inner.querySelector('.vm-hero + .vm-section');
+    let extra = '';
+    // свои персональные ассистенты
+    const own = p.assistants || [];
+    if (own.length) extra += section(plural(own, 'Персональный ассистент', 'Персональные ассистенты'), own.map(a => vmPersonRow(a)).join(''));
+    // сам помощник: кому помогает
+    if (p._ast) {
+      extra += section('Помогает', p._ast.targets.map(t => t.type === 'person'
+        ? vmPersonRow(reg(t.id) || t.ref, { extra: `<div class="ast-line">Персональный ассистент</div>` })
+        : deptRowHtml(t.id, t.name, headOfDept(t.id))).join(''));
+    }
+    if (extra && contacts) contacts.insertAdjacentHTML('afterend', extra);
+    inner.querySelectorAll('.ast-section .vm-row[data-person-id]').forEach(r =>
+      r.addEventListener('click', () => openV2PersonModal(r.dataset.personId, null)));
+    inner.querySelectorAll('.ast-section .vm-row[data-dept-id]').forEach(r =>
+      r.addEventListener('click', () => openV2DeptModal(r.dataset.deptId, null)));
+    decorateDeptRows(inner);
+    decorateWizard(inner, crumbs);
+    wireLines(inner);
+  };
+
+  /* ---------- Карточка подразделения ---------- */
+  const origBindDept = bindV2DeptEvents;
+  bindV2DeptEvents = function (dept, deptId, crumbs) {   // eslint-disable-line no-global-assign
+    origBindDept(dept, deptId, crumbs);
+    const inner = document.getElementById('vm-inner');
+    // ассистенты у руководителя (в разделе «Руководитель» — первый блок строк)
+    const mgrSection = [...inner.querySelectorAll('.vm-section')].find(s => s.querySelector('.vm-section-title')?.textContent === 'Руководитель');
+    mgrSection && mgrSection.querySelectorAll('.vm-row[data-person-id]').forEach(r => {
+      const list = personalOf(r.dataset.personId);
+      if (list.length && !r.querySelector('.ast-line')) addTo(r.querySelector('.vm-row-info'), line(astLabel(list), list));
+    });
+    decorateDeptRows(inner);
+    decorateWizard(inner, crumbs);
+    wireLines(inner);
+  };
+
+  /* ---------- Совет директоров на главной: ассистенты вместо контактов ---------- */
+  openDirectorModal = function (d) {   // eslint-disable-line no-global-assign
+    closePanel();
+    document.getElementById('vm-title').textContent = 'Совет директоров';
+    document.getElementById('vm-breadcrumbs').innerHTML = '';
+    const displayName = d.displayName || d.name.replace(/\n/g, ' ');
+    const ini = displayName.split(' ').slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
+    const ava = d.photo ? `<img src="${d.photo}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` : `<span class="vm-hero-ini">${ini}</span>`;
+    let html = `<div class="vm-hero">
+      <div class="vm-hero-ava" style="background:${avatarColor(displayName)}">${ava}</div>
+      <div class="vm-hero-info"><div class="vm-hero-name">${escHtml(displayName)}</div><div class="vm-hero-role">${escHtml(d.role || '')}</div></div>
+    </div>`;
+    const list = d.assistants || [];
+    const crow = (icon, label, val, copy = true) => val ? `<div class="vm-contact-row"><div class="vm-contact-label">${icon} ${label}</div><div class="vm-contact-val">${escHtml(val)}</div>${copy ? `<button class="vm-contact-copy" data-copy="${escHtml(val)}" title="Копировать">${SVG_COPY}</button>` : ''}</div>` : '';
+    html += `<div class="vm-section"><div class="vm-section-title">${list.length > 1 ? 'Персональные ассистенты' : 'Персональный ассистент'}</div>`;
+    html += list.length ? list.map(a => `<div class="ast-card">
+        <div class="ast-card__head">${vmAvaHtml(a.fullName, a.photo)}<div class="vm-row-info"><div class="vm-row-name">${escHtml(a.fullName)}</div><div class="vm-row-role">${escHtml(a.role)}</div></div></div>
+        ${crow(SVG_PHONE, 'Телефон', a.phone)}${crow(SVG_EMAIL, 'E-mail', a.email)}${crow(SVG_OFFICE, 'Кабинет', a.office)}
+      </div>`).join('') : `<div class="vm-contact-empty">Ассистент не указан</div>`;
+    html += `</div>`;
+    document.getElementById('vm-inner').innerHTML = html;
+    document.querySelectorAll('#vm-inner .vm-contact-copy').forEach(btn => btn.addEventListener('click', () => navigator.clipboard?.writeText(btn.dataset.copy)));
+    document.getElementById('v2-modal').classList.add('open');
+    document.getElementById('vm-inner').parentElement.scrollTop = 0;
+  };
+
+  /* ---------- Панель «Список помощников»: три группировки и поиск ---------- */
+  const MODES = [['ast', 'Помощники'], ['head', 'Руководители'], ['dept', 'Подразделения']];
+  let mode = 'ast', query = '';
+  try { mode = localStorage.getItem('setl-ast-mode') || 'ast'; } catch (e) { /* без хранилища — по помощникам */ }
+  const norm = s => normalizeYo((s || '').toLowerCase());
+  const hit = hay => !query || norm(hay).includes(norm(query));
+  const surname = p => (p.fullName || p.name || '');
+
+  function groupsFor(list) {
+    if (mode === 'ast') {
+      const row = a => ({ hay: [a.fullName, ...a._ast.targets.map(t => t.type === 'person' ? (reg(t.id) || t.ref).fullName : t.name + ' ' + ((headOfDept(t.id) || {}).fullName || ''))].join(' '),
+        html: vmPersonRow(a, { extra: `<div class="ast-line">Помогает: ${a._ast.targets.map(t => t.type === 'person'
+          ? `<span class="ast-link" data-person-id="${t.id}">${escHtml((reg(t.id) || t.ref).name)}</span>`
+          : `<span class="ast-link" data-dept-id="${t.id}">${escHtml(t.name)}</span>`).join(', ')}</div>` }) });
+      const by = kind => list.filter(a => a.role === kind).sort((x, y) => surname(x).localeCompare(surname(y), 'ru')).map(row);
+      return [['Персональные ассистенты', by(PERSONAL)], ['Административные помощники', by(ADMIN)]];
+    }
+    if (mode === 'head') {
+      const H = new Map();
+      const get = p => { if (!H.has(p.id)) H.set(p.id, { p, own: [], depts: new Map() }); return H.get(p.id); };
+      list.forEach(a => a._ast.targets.forEach(t => {
+        if (t.type === 'person') get(reg(t.id) || t.ref).own.push(a);
+        else { const h = headOfDept(t.id); if (!h) return; const g = get(reg(h.id) || h); if (!g.depts.has(t.id)) g.depts.set(t.id, []); g.depts.get(t.id).push(a); }
+      }));
+      const rows = [...H.values()].sort((x, y) => surname(x.p).localeCompare(surname(y.p), 'ru')).map(g => {
+        const lines = line(astLabel(g.own), g.own, 9) + [...g.depts].map(([did, l]) => line(`${nodeLabel(l)} — ${escHtml((V2_DEPT_REG[did] || {}).name || '')}`, l, 9)).join('');
+        const all = [...g.own, ...[...g.depts.values()].flat()];
+        return { hay: [g.p.fullName, g.p.role, ...all.map(a => a.fullName), ...[...g.depts.keys()].map(d => (V2_DEPT_REG[d] || {}).name)].join(' '),
+          html: vmPersonRow(g.p, { extra: lines }) };
+      });
+      return [['', rows]];
+    }
+    // по подразделениям: узел → его помощники и ассистенты руководителя
+    const N = new Map();
+    const get = (key, make) => { if (!N.has(key)) N.set(key, make()); return N.get(key); };
+    list.forEach(a => a._ast.targets.forEach(t => {
+      if (t.type === 'dept') get(t.id, () => ({ did: t.id, name: t.name, heads: [headOfDept(t.id)].filter(Boolean), node: [], own: [] })).node.push(a);
+      else {
+        const p = reg(t.id) || t.ref;
+        const did = Object.keys(V2_DEPT_HEAD_MAP).find(k => V2_DEPT_HEAD_MAP[k] === p.id && V2_DEPT_REG[k]);
+        const g = did ? get(did, () => ({ did, name: V2_DEPT_REG[did].name, heads: [p], node: [], own: [] }))
+          : get('u:' + (t.unit || p.name), () => ({ did: null, name: t.unit || p.name, heads: [], node: [], own: [] }));
+        if (!g.heads.includes(p)) g.heads.push(p);
+        g.own.push(a);
+      }
+    }));
+    const rows = [...N.values()].sort((x, y) => x.name.localeCompare(y.name, 'ru')).map(g => {
+      const headTxt = g.heads.map(h => h.fullName || h.name).join(' • ');
+      const lines = line(nodeLabel(g.node), g.node, 9) + line(plural(g.heads, plural(g.own, 'Ассистент руководителя', 'Ассистенты руководителя'), 'Ассистенты руководителей'), g.own, 9);
+      const head = `<div class="vm-dept-mgr"><span class="vm-dept-mgr-role">${escHtml(headTxt)}</span></div>`;
+      return { hay: [g.name, headTxt, ...g.node.map(a => a.fullName), ...g.own.map(a => a.fullName)].join(' '),
+        html: `<div class="vm-row vm-row--dept${g.did ? '' : ' ast-row-static'}" ${g.did ? `data-dept-id="${g.did}"` : ''}><div class="vm-ava-dept">${SVG_DEPT}</div><div class="vm-row-info"><div class="vm-row-name ast-wrap">${escHtml(g.name.replace(/\n/g, ' '))}</div>${head}${lines}</div></div>` };
+    });
+    return [['', rows]];
+  }
+
+  function renderList() {
+    const tree = ORG_DATA.trees[state.blockId], list = (tree && tree.assistantsList) || [];
+    const out = document.getElementById('ast-out');
+    if (!out) return;
+    const groups = groupsFor(list).map(([t, rows]) => [t, rows.filter(r => hit(r.hay))]).filter(([, rows]) => rows.length);
+    out.innerHTML = groups.length ? groups.map(([t, rows]) => `<div class="ast-group">${t ? `<div class="vm-section-title">${t}</div>` : ''}${rows.map(r => r.html).join('')}</div>`).join('')
+      : `<div class="ast-empty">Никого не нашли</div>`;
+    out.querySelectorAll('.vm-row[data-person-id]').forEach(r => r.addEventListener('click', () => openV2PersonModal(r.dataset.personId, null)));
+    out.querySelectorAll('.vm-row[data-dept-id]').forEach(r => r.addEventListener('click', () => openV2DeptModal(r.dataset.deptId, null)));
+    out.querySelectorAll('.ast-link[data-person-id]').forEach(l => l.addEventListener('click', e => { e.stopPropagation(); openV2PersonModal(l.dataset.personId, null); }));
+    out.querySelectorAll('.ast-link[data-dept-id]').forEach(l => l.addEventListener('click', e => { e.stopPropagation(); openV2DeptModal(l.dataset.deptId, null); }));
+    wireLines(out);
+  }
+
+  function openList() {
+    const tree = ORG_DATA.trees[state.blockId], list = (tree && tree.assistantsList) || [];
+    document.getElementById('sp-title').textContent = `Список помощников (${list.length})`;
+    const body = document.getElementById('sp-body');
+    body.innerHTML = `<div class="ast-tools">
+        <div class="ast-seg" role="tablist" aria-label="Группировать по">${MODES.map(([k, t]) => `<button type="button" role="tab" data-mode="${k}" class="${k === mode ? 'on' : ''}" aria-selected="${k === mode}">${t}</button>`).join('')}</div>
+        <div class="ast-search${query ? ' has-val' : ''}">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="6.5" cy="6.5" r="4" stroke="#7c7c7c" stroke-width="1.5"/><line x1="9.5" y1="9.5" x2="13.5" y2="13.5" stroke="#7c7c7c" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <input type="text" id="ast-q" placeholder="Помощник, руководитель или подразделение" value="${escHtml(query)}" autocomplete="off">
+          <button type="button" class="ast-clear" aria-label="Очистить">${SVG_REMOVE}</button>
+        </div>
+      </div><div id="ast-out"></div>`;
+    body.querySelectorAll('.ast-seg button').forEach(b => b.addEventListener('click', () => {
+      mode = b.dataset.mode;
+      try { localStorage.setItem('setl-ast-mode', mode); } catch (e) { /* не страшно */ }
+      body.querySelectorAll('.ast-seg button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
+      renderList();
+    }));
+    const q = body.querySelector('#ast-q'), wrap = body.querySelector('.ast-search');
+    q.addEventListener('input', () => { query = q.value.trim(); wrap.classList.toggle('has-val', !!q.value); renderList(); });
+    wrap.querySelector('.ast-clear').addEventListener('click', () => { q.value = ''; query = ''; wrap.classList.remove('has-val'); renderList(); q.focus(); });
+    renderList();
+    body.scrollTop = 0;
+    openPanel();
+  }
+
+  // ссылка в шапке блока — рядом со «Списком юридических лиц»
+  function syncButton() {
+    const acts = document.querySelector('#view-tree .tv-head__actions');
+    if (!acts) return;
+    let btn = document.getElementById('btn-ast-open');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.className = 'tv-link'; btn.id = 'btn-ast-open';
+      btn.addEventListener('click', openList);
+      acts.appendChild(btn);
+    }
+    const tree = state.blockId && ORG_DATA.trees[state.blockId], list = (tree && tree.assistantsList) || [];
+    btn.textContent = `Список помощников (${list.length})`;
+    btn.style.display = list.length ? '' : 'none';
+  }
+  const origOpenTree = openTree;
+  openTree = function (...a) { const r = origOpenTree.apply(this, a); syncButton(); return r; };   // eslint-disable-line no-global-assign
+
+  /* ---------- Глобальный поиск: помощники тоже находятся ---------- */
+  if (tree && typeof GLOBAL_SEARCH_INDEX !== 'undefined') {
+    const blk = (ORG_DATA.setlgroup.blocks || []).find(b => b.id === BLOCK);
+    LIST.forEach(a => GLOBAL_SEARCH_INDEX.push({ type: 'tree', personId: a.id, fullName: a.fullName, name: a.name, role: a.role, photo: null,
+      companyId: 'setlgroup', companyName: 'Setl Group', blockId: BLOCK, blockName: blk ? blk.name.replace(/\n/g, ' ') : '' }));
+  }
+
+  // дерево по ссылке уже открыто до этого файла — пересобираем реестр с помощниками и ставим ссылку
+  if (state.view === 'tree' && state.blockId && ORG_DATA.trees[state.blockId] && ORG_DATA.trees[state.blockId].version === 2) {
+    buildV2Registries(ORG_DATA.trees[state.blockId]);
+  }
+  syncButton();
+})();
