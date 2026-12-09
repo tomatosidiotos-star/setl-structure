@@ -4,11 +4,13 @@
    — к узлу (отдел, дирекция) — административный помощник: остаётся на месте при смене руководителя;
    — к сотруднику — персональный ассистент: уходит вместе с человеком.
    Где видно:
-   — в шапке блока ссылка «Список помощников (N)» → панель со списком и тремя группировками
-     (по помощникам / по руководителям / по подразделениям) и поиском по всем трём;
-   — карточка сотрудника: свои ассистенты, «Помогает» (у самих помощников), помощники отделов
-     в «Возглавляет», помощники и ассистенты на каждом шаге «Места в структуре»;
-   — карточка подразделения: ассистенты у руководителя, помощники у отделов и в «Месте в структуре»;
+   — в шапке блока ссылка «Список ассистентов (N)» → панель со списком и тремя группировками
+     (ассистенты / руководители / подразделения) и поиском по всем трём;
+   — любая строка подразделения — его адм. помощники; любая строка сотрудника — его ассистенты
+     (карточки сотрудника, подразделения и блока, «Место в структуре»);
+   — карточка самого ассистента: «Руководитель» и/или «Подразделения», к которым он привязан;
+   Подписи по правкам заказчика: «ассистент» — к человеку, «адм. помощник» — к подразделению.
+   Дубли пока НЕ убираем (п. 5 правок ждёт уточнения).
    — главная: у совета директоров вместо их контактов — ассистенты с контактами.
    Логику сайта не трогает: оборачивает функции модалок и дописывает строки после отрисовки.
 ==================================================================== */
@@ -108,7 +110,7 @@
     #ast-out .vm-row, .vm-row:has(> .vm-row-info > .ast-line) { align-items: flex-start; }
 
     #btn-ast-open { margin-left: 16px; }
-    /* Панель «Список помощников» */
+    /* Панель «Список ассистентов» */
     .ast-tools { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; position: sticky; top: -24px; z-index: 2; background: #fff; padding: 24px 0 12px; margin-top: -24px; }
     .ast-seg { display: flex; padding: 3px; gap: 2px; background: #f2f2f2; border-radius: 10px; }
     .ast-seg button { flex: 1; min-width: 0; border: 0; background: none; padding: 8px 6px; border-radius: 8px; cursor: pointer;
@@ -168,7 +170,7 @@
   const astLinks = list => list.map(a => `<span class="ast-link" data-ast-id="${a.id}">${escHtml(a.name)}</span>`).join(', ');
   const plural = (list, one, many) => list.length > 1 ? many : one;
   const astLabel = list => plural(list, 'Ассистент', 'Ассистенты');
-  const nodeLabel = list => plural(list, 'Помощник', 'Помощники');
+  const nodeLabel = list => plural(list, 'Адм. помощник', 'Адм. помощники');
 
   function wireLines(root) {
     root.querySelectorAll('.ast-link[data-ast-id]').forEach(el => {
@@ -193,6 +195,14 @@
     inner.querySelectorAll('.vm-row--dept[data-dept-id]').forEach(row => {
       if (row.querySelector('.ast-line')) return;
       addTo(row.querySelector('.vm-row-info'), line(nodeLabel(nodeOf(row.dataset.deptId)), nodeOf(row.dataset.deptId)));
+    });
+  }
+  // строки сотрудников (руководитель, заместители, команда, «Руководитель» у ассистента…) — его ассистенты
+  function decoratePersonRows(inner) {
+    inner.querySelectorAll('.vm-row[data-person-id]').forEach(row => {
+      if (row.querySelector('.ast-line')) return;
+      const list = personalOf(row.dataset.personId);
+      addTo(row.querySelector('.vm-row-info'), line(astLabel(list), list));
     });
   }
   // «Место в структуре»: помощники узла и ассистенты руководителя на каждом шаге
@@ -228,11 +238,11 @@
     // свои персональные ассистенты
     const own = p.assistants || [];
     if (own.length) extra += section(plural(own, 'Персональный ассистент', 'Персональные ассистенты'), own.map(a => vmPersonRow(a)).join(''));
-    // сам помощник: кому помогает
+    // сам ассистент: к кому привязан — руководитель(и) и подразделения
     if (p._ast) {
-      extra += section('Помогает', p._ast.targets.map(t => t.type === 'person'
-        ? vmPersonRow(reg(t.id) || t.ref, { extra: `<div class="ast-line">Персональный ассистент</div>` })
-        : deptRowHtml(t.id, t.name, headOfDept(t.id))).join(''));
+      const ppl = p._ast.targets.filter(t => t.type === 'person'), dps = p._ast.targets.filter(t => t.type === 'dept');
+      if (ppl.length) extra += section(plural(ppl, 'Руководитель', 'Руководители'), ppl.map(t => vmPersonRow(reg(t.id) || t.ref)).join(''));
+      if (dps.length) extra += section(plural(dps, 'Подразделение', 'Подразделения'), dps.map(t => deptRowHtml(t.id, t.name, headOfDept(t.id))).join(''));
     }
     if (extra && contacts) contacts.insertAdjacentHTML('afterend', extra);
     inner.querySelectorAll('.ast-section .vm-row[data-person-id]').forEach(r =>
@@ -240,6 +250,7 @@
     inner.querySelectorAll('.ast-section .vm-row[data-dept-id]').forEach(r =>
       r.addEventListener('click', () => openV2DeptModal(r.dataset.deptId, null)));
     decorateDeptRows(inner);
+    decoratePersonRows(inner);
     decorateWizard(inner, crumbs);
     wireLines(inner);
   };
@@ -249,14 +260,19 @@
   bindV2DeptEvents = function (dept, deptId, crumbs) {   // eslint-disable-line no-global-assign
     origBindDept(dept, deptId, crumbs);
     const inner = document.getElementById('vm-inner');
-    // ассистенты у руководителя (в разделе «Руководитель» — первый блок строк)
-    const mgrSection = [...inner.querySelectorAll('.vm-section')].find(s => s.querySelector('.vm-section-title')?.textContent === 'Руководитель');
-    mgrSection && mgrSection.querySelectorAll('.vm-row[data-person-id]').forEach(r => {
-      const list = personalOf(r.dataset.personId);
-      if (list.length && !r.querySelector('.ast-line')) addTo(r.querySelector('.vm-row-info'), line(astLabel(list), list));
-    });
     decorateDeptRows(inner);
+    decoratePersonRows(inner);
     decorateWizard(inner, crumbs);
+    wireLines(inner);
+  };
+
+  /* ---------- Модалка блока ---------- */
+  const origBindBlock = bindV2BlockEvents;
+  bindV2BlockEvents = function (data) {   // eslint-disable-line no-global-assign
+    origBindBlock(data);
+    const inner = document.getElementById('vm-inner');
+    decorateDeptRows(inner);
+    decoratePersonRows(inner);
     wireLines(inner);
   };
 
@@ -286,8 +302,8 @@
     document.getElementById('vm-inner').parentElement.scrollTop = 0;
   };
 
-  /* ---------- Панель «Список помощников»: три группировки и поиск ---------- */
-  const MODES = [['ast', 'Помощники'], ['head', 'Руководители'], ['dept', 'Подразделения']];
+  /* ---------- Панель «Список ассистентов»: три группировки и поиск ---------- */
+  const MODES = [['ast', 'Ассистенты'], ['head', 'Руководители'], ['dept', 'Подразделения']];
   let mode = 'ast', query = '';
   try { mode = localStorage.getItem('setl-ast-mode') || 'ast'; } catch (e) { /* без хранилища — по помощникам */ }
   const norm = s => normalizeYo((s || '').toLowerCase());
@@ -297,9 +313,11 @@
   function groupsFor(list) {
     if (mode === 'ast') {
       const row = a => ({ hay: [a.fullName, ...a._ast.targets.map(t => t.type === 'person' ? (reg(t.id) || t.ref).fullName : t.name + ' ' + ((headOfDept(t.id) || {}).fullName || ''))].join(' '),
-        html: vmPersonRow(a, { extra: ulist('Помогает', a._ast.targets.map(t => t.type === 'person'
-          ? `<span class="ast-link" data-person-id="${t.id}">${escHtml((reg(t.id) || t.ref).name)}</span>`
-          : `<span class="ast-link" data-dept-id="${t.id}">${escHtml(t.name)}</span>`)) }) });
+        html: vmPersonRow(a, { extra: (() => {
+          const ppl = a._ast.targets.filter(t => t.type === 'person'), dps = a._ast.targets.filter(t => t.type === 'dept');
+          return ulist(plural(ppl, 'Руководитель', 'Руководители'), ppl.map(t => `<span class="ast-link" data-person-id="${t.id}">${escHtml((reg(t.id) || t.ref).name)}</span>`))
+            + ulist(plural(dps, 'Подразделение', 'Подразделения'), dps.map(t => `<span class="ast-link" data-dept-id="${t.id}">${escHtml(t.name)}</span>`));
+        })() }) });
       const by = kind => list.filter(a => a.role === kind).sort((x, y) => surname(x).localeCompare(surname(y), 'ru')).map(row);
       return [['Персональные ассистенты', by(PERSONAL)], ['Административные помощники', by(ADMIN)]];
     }
@@ -311,7 +329,7 @@
         else { const h = headOfDept(t.id); if (!h) return; const g = get(reg(h.id) || h); if (!g.depts.has(t.id)) g.depts.set(t.id, []); g.depts.get(t.id).push(a); }
       }));
       const rows = [...H.values()].sort((x, y) => surname(x.p).localeCompare(surname(y.p), 'ru')).map(g => {
-        const lines = line(astLabel(g.own), g.own, 9) + ulist(g.depts.size > 1 ? 'Помощники отделов' : 'Помощники отдела',
+        const lines = line(astLabel(g.own), g.own, 9) + ulist(g.depts.size > 1 ? 'Адм. помощники подразделений' : 'Адм. помощники подразделения',
           [...g.depts].map(([did, l]) => `<span class="ast-link" data-dept-id="${did}">${escHtml(((V2_DEPT_REG[did] || {}).name || '').replace(/\n/g, ' '))}</span> — ${astLinks(l)}`));
         const all = [...g.own, ...[...g.depts.values()].flat()];
         return { hay: [g.p.fullName, g.p.role, ...all.map(a => a.fullName), ...[...g.depts.keys()].map(d => (V2_DEPT_REG[d] || {}).name)].join(' '),
@@ -359,7 +377,7 @@
 
   function openList() {
     const tree = ORG_DATA.trees[state.blockId], list = (tree && tree.assistantsList) || [];
-    document.getElementById('sp-title').textContent = `Список помощников (${list.length})`;
+    document.getElementById('sp-title').textContent = `Список ассистентов (${list.length})`;
     const body = document.getElementById('sp-body');
     body.innerHTML = `<div class="ast-tools">
         <div class="ast-seg" role="tablist" aria-label="Группировать по">${MODES.map(([k, t]) => `<button type="button" role="tab" data-mode="${k}" class="${k === mode ? 'on' : ''}" aria-selected="${k === mode}">${t}</button>`).join('')}</div>
@@ -395,7 +413,7 @@
       acts.appendChild(btn);
     }
     const tree = state.blockId && ORG_DATA.trees[state.blockId], list = (tree && tree.assistantsList) || [];
-    btn.textContent = `Список помощников (${list.length})`;
+    btn.textContent = `Список ассистентов (${list.length})`;
     btn.style.display = list.length ? '' : 'none';
   }
   const origOpenTree = openTree;
