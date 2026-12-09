@@ -199,8 +199,8 @@
     inner.querySelectorAll('[data-q]').forEach(el => el.addEventListener('click', e => { e.stopPropagation(); openQueue(el.dataset.q); }));
     inner.querySelectorAll('[data-jk]').forEach(el => el.addEventListener('click', e => { e.stopPropagation(); openJk(el.dataset.jk); }));
     inner.querySelectorAll('[data-dir]').forEach(el => el.addEventListener('click', e => { e.stopPropagation(); openPerson(H1.head, [crumbDept]); }));
-    inner.querySelectorAll('[data-org]').forEach(el => el.addEventListener('click', () => {   // в структуру людей: блок, где это подразделение
-      closeV2Modal(); openTree('setlgroup', 'construction', 'Строительный блок');
+    inner.querySelectorAll('[data-org]').forEach(el => el.addEventListener('click', () => {   // в упр. структуру: тестовый блок, где это подразделение
+      closeV2Modal(); openTree('setlgroup', 'constructionFull', 'Тестовый блок');   // там живут люди базы объектов
     }));
     inner.querySelectorAll('[data-else-dir]').forEach(el => el.addEventListener('click', () => {
       closeV2Modal(); window.OBJ_UI && window.OBJ_UI.openDirection(el.dataset.elseDir, el.dataset.elseObj);
@@ -242,6 +242,55 @@
     if (!act) return;
     e.stopPropagation(); e.preventDefault(); act();
   }, true);
+
+  /* ---------- Одна рыба на обе структуры: люди базы объектов — и в «Тестовом блоке» упр. структуры ----------
+     Дирекция №1 там возглавляется Мироновым, её команда — люди дирекции из базы; ДГП — Широков с замом;
+     Корнилов — в команде дирекции по качеству. Так у них в карточке упр. структуры видно закрепление (п. 4). */
+  const toTeam = pid => { const p = P(pid); return { id: p.id, name: p.name, fullName: p.fullName, role: p.position, photo: null, phone: p.phone, email: p.email, office: '' }; };
+  const ORG_LINK = {
+    [DIR.name]: { head: H1.head, team: Object.values(DB.people).filter(p => p.dept === DIR.name && p.id !== H1.head).map(p => p.id) },
+    'Дирекция генерального подряда': { head: 'ob-shirokov', team: ['ob-osipov'] },
+    'Дирекция по качеству': { addTeam: ['ob-kornilov'] },
+  };
+  (function linkOrg(tree) {
+    if (!tree) return;
+    const seen = new Set();
+    (function walk(list) {
+      (list || []).forEach(n => {
+        const link = n.dept && ORG_LINK[n.dept.name], m = n.dept && n.dept.modal;
+        if (link && m) {
+          if (link.head) {
+            const h = P(link.head);
+            Object.assign(n, { name: h.name, fullName: h.fullName, role: h.position, phone: h.phone, email: h.email });
+            if (m.managers[0]) Object.assign(m.managers[0], { name: h.name, fullName: h.fullName, role: h.position });
+          }
+          if (!seen.has(m)) {   // модалка у вложенной копии карточки — та же, команду меняем один раз
+            seen.add(m);
+            if (link.team) m.team = link.team.map(toTeam);
+            if (link.addTeam) m.team = [...link.addTeam.map(toTeam), ...m.team];
+          }
+        }
+        walk(n.nested); walk(n.children);
+      });
+    })(tree.persons);
+  })(ORG_DATA.trees && ORG_DATA.trees.constructionFull);
+  if (typeof buildGlobalSearchIndex === 'function') buildGlobalSearchIndex();   // поиск — уже с новыми людьми
+
+  // человек базы объектов по карточке упр. структуры: по id или по ФИО
+  const objPersonOf = p => p && (P(p.id) || Object.values(DB.people).find(x => x.fullName === p.fullName));
+
+  // карточка сотрудника в упр. структуре: внизу «Закрепление за объектами», если оно есть (п. 4)
+  const origBindPerson = bindV2PersonEvents;
+  bindV2PersonEvents = function (p) {   // eslint-disable-line no-global-assign
+    origBindPerson.apply(this, arguments);
+    const op = objPersonOf(p), rows = op && assignRows(op.id);
+    if (!rows) return;
+    const box = document.createElement('div');
+    box.innerHTML = section('Закрепление за объектами', rows);
+    const sec = box.firstElementChild;
+    document.getElementById('vm-inner').appendChild(sec);
+    bind(sec, [crumbDept, crumbDir]);
+  };
 
   window.OBJ_MODALS = { openQueue, openJk, openPerson };
 })();
