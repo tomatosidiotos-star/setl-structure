@@ -279,3 +279,7 @@
    (у зама длинная должность растягивала строку, плашка дирекции оказывалась уже и сдвинутой) */
 #view-tree.is-objects .card-v2-multi__heads { width: 0; min-width: 100%; }
 #view-tree.is-objects .card-v2-multi__heads > .card-v2 { min-width: 0; }
+
+/* «Закрепление за объектами» в карточке сотрудника: строка ЖК с очередями — иконка у верха, очереди с воздухом */
+#vm-inner .vm-row--dept:has(.vm-row-also-link) { align-items: flex-start; }
+#vm-inner .vm-row--dept:has(.vm-row-also-link) .obj-m-line { margin-top: 2px; }

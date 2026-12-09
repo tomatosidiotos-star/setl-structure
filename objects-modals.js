@@ -3,12 +3,13 @@
    Открываются в окне модалок сайта (#v2-modal) и собраны из его же деталей: строка человека, разделы,
    «Место в структуре», шапка сотрудника и контакты. Порядок блоков — как у карточек оргструктуры:
    — очередь: наименование → руководитель(и) проекта → руководитель подготовки проекта →
-     руководитель дирекции ген. подряда → адм. помощник → место в структуре → команда (штатка, «Не назначен»);
+     начальник строительства (ДГП) → адм. помощник → место в структуре → команда (штатка, «Не назначен»);
    — ЖК: наименование, застройщик → руководитель дирекции → основные ответственные (все РП, РПП, ДГП очередей)
      → адм. помощник → очереди → место в структуре → команда всех очередей без повторов
      (разные должности на разных очередях — несколько строк в одной карточке);
-   — сотрудник: шапка → руководитель → контакты → персональный ассистент → роли в этой дирекции →
-     где работает → также участвует (объекты других дирекций) → управленческая структура.
+   — сотрудник: сначала обычная карточка (шапка → руководитель → контакты → персональный ассистент →
+     подразделения → управленческая структура), в самом низу — «Закрепление за объектами»: все объекты
+     человека в любых дирекциях, внутри ЖК — по очередям (очередь — роли на ней). Очереди везде по номерам.
    Клики в дереве: плашка очереди → очередь, плашка ЖК → ЖК, человек → сотрудник.
 ==================================================================== */
 (function () {
@@ -18,6 +19,7 @@
   const DIR = { id: 'obj-d1', name: 'Дирекция по строительству №1', ...DB.dirs['obj-d1'] };
   const esc = s => escHtml(String(s ?? ''));
   const H1 = DB.dirs['obj-d1'];
+  const ROLE = { rp: 'Руководитель проекта', rpp: 'Руководитель подготовки проекта', dgp: 'Начальник строительства (ДГП)' };
 
   /* ---------- детали ---------- */
   const section = (title, body) => body ? `<div class="vm-section"><div class="vm-section-title">${esc(title)}</div>${body}</div>` : '';
@@ -88,7 +90,7 @@
     let html = title(q.full);
     html += section(q.rp.length > 1 ? 'Руководители проекта' : 'Руководитель проекта', rpBody);
     html += section('Руководитель подготовки проекта', q.rpp ? personRow(q.rpp) : vacantRow(['Руководитель подготовки проекта']));
-    html += section('Руководитель дирекции ген. подряда', q.dgp ? personRow(q.dgp) : vacantRow(['Руководитель дирекции генерального подряда']));
+    html += section(ROLE.dgp, q.dgp ? personRow(q.dgp) : vacantRow([ROLE.dgp]));
     html += section(q.assistants.length > 1 ? 'Адм. помощники' : 'Адм. помощник', q.assistants.map(pid => personRow(pid)).join(''));
     html += section('Место в структуре', wizard([
       { label: DIR.name, sub: P(H1.head).fullName, attrs: 'data-dir' },
@@ -102,7 +104,7 @@
 
   /* ---------- ЖК ---------- */
   function openJk(jid) {
-    const j = J(jid), qs = j.queues.map(Q);
+    const j = J(jid), qs = [...j.queues].sort(qOrder).map(Q);   // очереди по номерам, соцобъекты после
     let html = title(j.name, [j.dev, j.address].filter(Boolean).join(' · '));
     html += section('Руководитель дирекции', personRow(H1.head));
     // основные ответственные ЖК — все, кто ответственен за его очереди; у каждого — какие очереди
@@ -114,7 +116,7 @@
     };
     html += roleBlock('rp', 'Руководитель проекта', 'Руководители проекта');
     html += roleBlock('rpp', 'Руководитель подготовки проекта', 'Руководители подготовки проекта');
-    html += roleBlock('dgp', 'Руководитель дирекции ген. подряда', 'Руководители дирекции ген. подряда');
+    html += roleBlock('dgp', ROLE.dgp, 'Начальники строительства (ДГП)');
     html += section(j.assistants.length > 1 ? 'Адм. помощники' : 'Адм. помощник', j.assistants.map(pid => personRow(pid)).join(''));
     html += section('Очереди и соцобъекты', qs.length
       ? qs.map(q => objRow(`data-q="${q.id}"`, q.short, q.rp.length ? `${esc(rpNames(q))} • руководитель проекта` : 'РП не назначен')).join('')
@@ -140,7 +142,34 @@
   }
 
   /* ---------- Сотрудник ---------- */
-  const ROLE = { rp: 'Руководитель проекта', rpp: 'Руководитель подготовки проекта', dgp: 'Руководитель дирекции ген. подряда' };
+  // закрепление за объектами: ЖК дирекции №1 — строка ЖК, под ней очереди по номерам «оч. N — роли»;
+  // объекты других дирекций — той же строкой с подписью дирекции. Длинный список очередей — первые 4 и «ещё N».
+  function assignRows(pid) {
+    const rows = [];
+    H1.jks.forEach(jid => {
+      const j = J(jid), lines = [];
+      if (j.assistants.includes(pid)) lines.push('Весь ЖК — Адм. помощник');
+      [...j.queues].sort(qOrder).map(Q).forEach(q => {
+        const roles = [];
+        if (q.rp.includes(pid)) roles.push(ROLE.rp);
+        if (q.rpp === pid) roles.push(ROLE.rpp);
+        if (q.dgp === pid) roles.push(ROLE.dgp);
+        if (q.assistants.includes(pid)) roles.push('Адм. помощник');
+        q.team.filter(t => t.pid === pid).forEach(t => roles.includes(t.position) || roles.push(t.position));
+        if (roles.length) lines.push(`<span class="vm-row-also-link" data-q="${q.id}">${esc(q.short)}</span> — ${roles.map(esc).join(', ')}`);
+      });
+      if (!lines.length) return;
+      const MAX = 4, shown = lines.length > MAX + 1 ? lines.slice(0, MAX) : lines;
+      const more = lines.length > shown.length
+        ? [`<div class="obj-m-more" hidden>${lines.slice(MAX).map(l => `<div>${l}</div>`).join('')}</div><span class="obj-m-more-btn">и ещё ${lines.length - MAX}</span>`] : [];
+      rows.push(objRow(`data-jk="${jid}"`, j.name, [esc(DIR.name), ...shown, ...more]));
+    });
+    (DB.elsewhere[pid] || []).forEach(e => {
+      const d = (window.OBJ_UI && window.OBJ_UI.DIRS || []).find(x => x.id === e.dir);
+      rows.push(objRow(`data-else-dir="${e.dir}" data-else-obj="${esc(e.object)}"`, e.object, [d ? esc(d.name) : '', esc(e.role)]));
+    });
+    return rows.join('');
+  }
   function openPerson(pid, crumbs) {
     const p = P(pid);
     if (!p) return;
@@ -152,38 +181,15 @@
       ${p.email ? `<div class="vm-contact-row"><div class="vm-contact-label">${SVG_EMAIL} E-mail</div><div class="vm-contact-val">${esc(p.email)}</div><button class="vm-contact-copy" data-copy="${esc(p.email)}" title="Копировать">${SVG_COPY}</button></div>` : ''}</div>`);
     html += section('Персональный ассистент', p.assistant ? personRow(p.assistant) : '');
 
-    // роли в этой дирекции: по ЖК — роль и очереди
-    const rows = [];
-    if (pid === H1.head || pid === H1.deputy) rows.push(objRow('data-dir', DIR.name, pid === H1.head ? 'Руководитель дирекции' : 'Заместитель руководителя дирекции'));
-    H1.jks.forEach(jid => {
-      const j = J(jid), roles = new Map();
-      const add = (role, qid) => { if (!roles.has(role)) roles.set(role, []); roles.get(role).push(qid); };
-      j.queues.map(Q).forEach(q => {
-        if (q.rp.includes(pid)) add(ROLE.rp, q.id);
-        if (q.rpp === pid) add(ROLE.rpp, q.id);
-        if (q.dgp === pid) add(ROLE.dgp, q.id);
-        if (q.assistants.includes(pid)) add('Адм. помощник', q.id);
-        q.team.filter(t => t.pid === pid).forEach(t => add(t.position, q.id));
-      });
-      if (j.assistants.includes(pid)) roles.set('Адм. помощник ЖК', []);
-      if (!roles.size) return;
-      rows.push(objRow(`data-jk="${jid}"`, j.name, [...roles].map(([r, ids]) =>
-        `${esc(r)}${ids.length ? (ids.length === j.queues.length ? ' — все очереди' : ' — ' + qLinks([...new Set(ids)], 3)) : ''}`)));
-    });
-    html += section('Роли в дирекции', rows.join(''));
     // где работает (оргструктура): подразделение и то, что возглавляет — переход в структуру людей
     const depts = [...new Set([p.dept, ...(p.leads || [])])].filter(Boolean);
     html += section('Подразделения', depts.map(d => objRow(`data-org="${esc(d)}"`, d, `${(p.leads || []).includes(d) ? 'Руководитель' : esc(p.position)} · Строительный блок`)).join(''));
-    // также участвует — объекты других дирекций
-    html += section('Также участвует', (DB.elsewhere[pid] || []).map(e => {
-      const d = (window.OBJ_UI && window.OBJ_UI.DIRS || []).find(x => x.id === e.dir);
-      return objRow(`data-else-dir="${e.dir}" data-else-obj="${esc(e.object)}"`, e.object, [esc(e.role), d ? esc(d.name) : '']);
-    }).join(''));
     // управленческая структура — его место в оргструктуре (рыба: блок → департамент → подразделение)
     const path = [{ label: 'Группа строительных компаний' }, { label: 'Строительный блок' }];
     if (p.dept !== H1.dept) path.push({ label: H1.dept });
     path.push({ label: p.dept, sub: (p.leads || []).includes(p.dept) ? 'Руководитель' : '' }, { label: p.fullName, sub: p.position });
     html += section('Управленческая структура', wizard(path));
+    html += section('Закрепление за объектами', assignRows(pid));
     show('Сотрудник', crumbs || [crumbDept, crumbDir], { label: p.fullName }, html);
   }
 
