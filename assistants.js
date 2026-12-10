@@ -109,6 +109,11 @@
     /* аватарки и иконки отделов — к верху карточки, когда в ней несколько строк */
     #ast-out .vm-row, .vm-row:has(> .vm-row-info > .ast-line) { align-items: flex-start; }
 
+    /* «Руководители» в списке: подразделение вместо должности, ниже — его адм. помощник */
+    .ast-dept-link { cursor: pointer; }
+    .ast-dept-link:hover { color: var(--black); text-decoration: underline; }
+    .vm-row-role.ast-dept { white-space: normal; overflow: visible; text-overflow: clip; }   /* длинное название — переносом, не многоточием */
+    .vm-row-role.ast-dept--gap { margin-top: 8px; }
     #btn-ast-open { margin-left: 16px; }
     /* Панель «Список ассистентов» */
     .ast-tools { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; position: sticky; top: -24px; z-index: 2; background: #fff; padding: 24px 0 12px; margin-top: -24px; }
@@ -309,6 +314,17 @@
   const norm = s => normalizeYo((s || '').toLowerCase());
   const hit = hay => !query || norm(hay).includes(norm(query));
   const surname = p => (p.fullName || p.name || '');
+  // порядок в разделах: ВИПы (руководители блока) → ТОПы (заместители генерального) → остальные по алфавиту.
+  // Рыба: признак ВИП/ТОП в 1С пока не знаем — берём по месту в структуре и должности
+  const rank = p => {
+    if (!p) return 3;
+    const t = ORG_DATA.trees[state.blockId] || {};
+    if ((t.heads || []).some(h => h.id === p.id)) return 0;
+    return /заместитель генерального директора/i.test(p.role || '') ? 1 : 2;
+  };
+  const byRank = (x, y) => rank(x) - rank(y) || surname(x).localeCompare(surname(y), 'ru');
+  // ранг ассистента — по самому высокому из тех, кому он помогает (руководитель или глава подразделения)
+  const astRank = a => Math.min(...a._ast.targets.map(t => rank(t.type === 'person' ? (reg(t.id) || t.ref) : headOfDept(t.id))));
 
   function groupsFor(list) {
     if (mode === 'ast') {
@@ -318,7 +334,7 @@
           return ulist(plural(ppl, 'Руководитель', 'Руководители'), ppl.map(t => `<span class="ast-link" data-person-id="${t.id}">${escHtml((reg(t.id) || t.ref).name)}</span>`))
             + ulist(plural(dps, 'Подразделение', 'Подразделения'), dps.map(t => `<span class="ast-link" data-dept-id="${t.id}">${escHtml(t.name)}</span>`));
         })() }) });
-      const by = kind => list.filter(a => a.role === kind).sort((x, y) => surname(x).localeCompare(surname(y), 'ru')).map(row);
+      const by = kind => list.filter(a => a.role === kind).sort((x, y) => astRank(x) - astRank(y) || surname(x).localeCompare(surname(y), 'ru')).map(row);
       return [['Персональные ассистенты', by(PERSONAL)], ['Административные помощники', by(ADMIN)]];
     }
     if (mode === 'head') {
@@ -328,12 +344,19 @@
         if (t.type === 'person') get(reg(t.id) || t.ref).own.push(a);
         else { const h = headOfDept(t.id); if (!h) return; const g = get(reg(h.id) || h); if (!g.depts.has(t.id)) g.depts.set(t.id, []); g.depts.get(t.id).push(a); }
       }));
-      const rows = [...H.values()].sort((x, y) => surname(x.p).localeCompare(surname(y.p), 'ru')).map(g => {
-        const lines = line(astLabel(g.own), g.own, 9) + ulist(g.depts.size > 1 ? 'Адм. помощники подразделений' : 'Адм. помощники подразделения',
-          [...g.depts].map(([did, l]) => `<span class="ast-link" data-dept-id="${did}">${escHtml(((V2_DEPT_REG[did] || {}).name || '').replace(/\n/g, ' '))}</span> — ${astLinks(l)}`));
+      // строка руководителя: ФИО → должность → перс. ассистент (если есть);
+      // затем по каждому подразделению, которое он возглавляет: подразделение → адм. помощник
+      const rows = [...H.values()].sort((x, y) => byRank(x.p, y.p)).map(g => {
+        let info = `<div class="vm-row-name">${escHtml(g.p.fullName || g.p.name)}</div>`;
+        if (g.own.length) info += `<div class="vm-row-role">${escHtml((g.p.role || '').replace(/\n/g, ' '))}</div>`
+          + line(plural(g.own, 'Перс. ассистент', 'Перс. ассистенты'), g.own, 9);
+        [...g.depts].forEach(([did, l], i) => {
+          info += `<div class="vm-row-role ast-dept${g.own.length || i ? ' ast-dept--gap' : ''}"><span class="ast-dept-link" data-dept-id="${did}">${escHtml(((V2_DEPT_REG[did] || {}).name || '').replace(/\n/g, ' '))}</span></div>`
+            + line(nodeLabel(l), l, 9);
+        });
         const all = [...g.own, ...[...g.depts.values()].flat()];
         return { hay: [g.p.fullName, g.p.role, ...all.map(a => a.fullName), ...[...g.depts.keys()].map(d => (V2_DEPT_REG[d] || {}).name)].join(' '),
-          html: vmPersonRow(g.p, { extra: lines }) };
+          html: `<div class="vm-row" data-person-id="${g.p.id}">${vmAvaHtml(g.p.name, g.p.photo)}<div class="vm-row-info">${info}</div></div>` };
       });
       return [['', rows]];
     }
@@ -351,7 +374,8 @@
         g.own.push(a);
       }
     }));
-    const rows = [...N.values()].sort((x, y) => x.name.localeCompare(y.name, 'ru')).map(g => {
+    const nRank = g => Math.min(3, ...g.heads.map(rank));
+    const rows = [...N.values()].sort((x, y) => nRank(x) - nRank(y) || x.name.localeCompare(y.name, 'ru')).map(g => {
       const headTxt = g.heads.map(h => h.fullName || h.name).join(' • ');
       const lines = line(nodeLabel(g.node), g.node, 9) + line(plural(g.heads, plural(g.own, 'Ассистент руководителя', 'Ассистенты руководителя'), 'Ассистенты руководителей'), g.own, 9);
       const head = `<div class="vm-dept-mgr"><span class="vm-dept-mgr-role">${escHtml(headTxt)}</span></div>`;
@@ -371,7 +395,7 @@
     out.querySelectorAll('.vm-row[data-person-id]').forEach(r => r.addEventListener('click', () => openV2PersonModal(r.dataset.personId, null)));
     out.querySelectorAll('.vm-row[data-dept-id]').forEach(r => r.addEventListener('click', () => openV2DeptModal(r.dataset.deptId, null)));
     out.querySelectorAll('.ast-link[data-person-id]').forEach(l => l.addEventListener('click', e => { e.stopPropagation(); openV2PersonModal(l.dataset.personId, null); }));
-    out.querySelectorAll('.ast-link[data-dept-id]').forEach(l => l.addEventListener('click', e => { e.stopPropagation(); openV2DeptModal(l.dataset.deptId, null); }));
+    out.querySelectorAll('.ast-link[data-dept-id], .ast-dept-link[data-dept-id]').forEach(l => l.addEventListener('click', e => { e.stopPropagation(); openV2DeptModal(l.dataset.deptId, null); }));
     wireLines(out);
   }
 
