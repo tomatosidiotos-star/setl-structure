@@ -923,6 +923,7 @@ body {
 
 .canvas-wrapper {
   margin-top: 8px;
+  width: 100%;   /* всегда на всю ширину: иначе при упоре в max-height сужалась и ширина (по пропорции) */
   aspect-ratio: 1488 / 902;   /* по макету; на узких экранах уменьшается пропорционально */
   max-height: calc(100vh - 140px);   /* на широких (2К) не выше экрана под липкой строкой управления */
   min-height: 420px;
@@ -2045,7 +2046,7 @@ body {
   </style>
   <link rel="stylesheet" href="print.css?v=20261109b"><!-- ?v= — версия: после обновления браузер берёт новый файл, а не кэш -->
 <link rel="stylesheet" href="theme-digital.css?v=9"><!-- концепт: тема «Цифра» для полотна -->
-<link rel="stylesheet" href="objects.css?v=29"><!-- концепт: раздел «Объекты строительства» и структура объектов -->
+<link rel="stylesheet" href="objects.css?v=30"><!-- концепт: раздел «Объекты строительства» и структура объектов -->
 </head>
 <body>
 <div class="demo-layout">
@@ -6828,9 +6829,9 @@ buildGlobalSearchIndex();
 // дерево объектов (#tree/…/obj-…) откроется после objects.js — его откроет theme-digital.js, тут данных ещё нет
 if (!/^#tree\/[^/]+\/obj-/.test(location.hash)) restoreFromHash();
 </script>
-<script src="objects-db.js?v=2"></script><!-- рыбная база дирекции №1: люди, ЖК, очереди -->
+<script src="objects-db.js?v=3"></script><!-- рыбная база дирекции №1: люди, ЖК, очереди -->
 <script src="objects.js?v=21"></script>
-<script src="objects-modals.js?v=5"></script><!-- модалки очереди, ЖК и сотрудника -->
+<script src="objects-modals.js?v=6"></script><!-- модалки очереди, ЖК и сотрудника -->
 <script src="assistants.js?v=5"></script><!-- помощники и ассистенты: список с группировками, строки в карточках, ассистенты совета директоров -->
 <script src="theme-digital.js?v=9"></script>
 <script src="version-switch.js?v=8"></script>

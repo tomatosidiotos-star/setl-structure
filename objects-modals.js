@@ -292,5 +292,83 @@
     bind(sec, [crumbDept, crumbDir]);
   };
 
+  /* ---------- Шапка дерева дирекции: «Список юридических лиц» и «Адм. помощники» ----------
+     Юр. лица дирекции — застройщики её ЖК (РЫБА: директора, бухгалтеры, ИНН, телефоны выдуманные).
+     Адм. помощники — те, кто закреплён за ЖК или очередью, и ассистенты руководства дирекции. */
+  const LE_FISH = [['Сомов А.В.', 'Мартынова О.С.'], ['Лисицына Е.Н.', 'Кротова И.А.'], ['Грачёв П.Р.', 'Воробьёв Д.Е.']];
+  const LEGAL = { [DIR.id]: [...new Set(DIR.jks.map(id => J(id).dev))].map((name, i) => ({
+    name, director: (LE_FISH[i] || LE_FISH[0])[0], accountant: (LE_FISH[i] || LE_FISH[0])[1],
+    inn: '78140001' + (20 + i), phone: `+7 (812) 000-30-${10 + i}` })) };
+  // список юр. лиц сайта, но со списком дирекции: подменяем перечень на время отрисовки
+  const origLegal = openLegalModal;
+  openLegalModal = function (companyId, blockId) {   // eslint-disable-line no-global-assign
+    const list = LEGAL[blockId], co = ORG_DATA[companyId];
+    if (!list || !co) return origLegal.apply(this, arguments);
+    const keep = co.legalEntities;
+    co.legalEntities = list;
+    try { return origLegal.apply(this, arguments); } finally { co.legalEntities = keep; }
+  };
+
+  // кто помогает и где: руководство дирекции (ассистент) и объекты (весь ЖК и/или очереди)
+  function helpers() {
+    const m = new Map();
+    const get = pid => { if (!m.has(pid)) m.set(pid, { pid, lead: [], jks: new Map() }); return m.get(pid); };
+    [H1.head, H1.deputy].forEach(id => { const p = P(id); if (p && p.assistant) get(p.assistant).lead.push(id); });
+    DIR.jks.forEach(jid => {
+      const j = J(jid), at = (pid) => { const g = get(pid); if (!g.jks.has(jid)) g.jks.set(jid, { whole: false, qs: [] }); return g.jks.get(jid); };
+      (j.assistants || []).forEach(pid => { at(pid).whole = true; });
+      j.queues.forEach(qid => (Q(qid).assistants || []).forEach(pid => at(pid).qs.push(qid)));
+    });
+    return [...m.values()].filter(g => P(g.pid)).sort((a, b) => P(a.pid).fullName.localeCompare(P(b.pid).fullName, 'ru'));
+  }
+  function openHelpers() {
+    const list = helpers();
+    const row = g => {
+      const p = P(g.pid);
+      const lines = [
+        ...g.lead.map(id => `Ассистент руководителя: <span class="vm-row-also-link" data-obj-pid="${id}">${esc(P(id).name)}</span>`),
+        ...[...g.jks].map(([jid, x]) => `<span class="vm-row-also-link" data-jk="${jid}">${esc(J(jid).name)}</span> — `
+          + [x.whole && 'весь ЖК', x.qs.length && qLinks(x.qs)].filter(Boolean).join(', ')),
+      ];
+      return personRow(g.pid, { lines: [esc(p.position)], also: lines.map(l => `<div class="vm-row-role obj-m-line">${l}</div>`).join('') });
+    };
+    const lead = list.filter(g => g.lead.length), obj = list.filter(g => g.jks.size);
+    document.getElementById('sp-title').textContent = `Адм. помощники (${list.length})`;
+    const body = document.getElementById('sp-body');
+    body.innerHTML = `<div class="obj-helpers">${section('Руководство дирекции', lead.map(row).join(''))}${section('Объекты', obj.map(row).join(''))}</div>`;
+    bind(body, [crumbDept, crumbDir]);
+    body.scrollTop = 0;
+    openPanel();
+  }
+
+  // ссылки в шапке дерева — рядом со «Списком ассистентов» сайта
+  const origOpenTree = openTree;
+  openTree = function (companyId, blockId) {   // eslint-disable-line no-global-assign
+    const r = origOpenTree.apply(this, arguments);
+    const isObj = !!(ORG_DATA.trees?.[blockId] || {}).objects;
+    const legal = document.getElementById('btn-legal-open');
+    if (legal && isObj) {
+      const le = LEGAL[blockId] || [];
+      legal.textContent = `Список юридических лиц (${le.length})`;
+      legal.style.display = le.length ? '' : 'none';
+    }
+    const acts = document.querySelector('#view-tree .tv-head__actions');
+    let btn = document.getElementById('btn-objhelp-open');
+    if (!btn && acts) {
+      btn = document.createElement('button');
+      btn.className = 'tv-link'; btn.id = 'btn-objhelp-open';
+      btn.addEventListener('click', openHelpers);
+      acts.appendChild(btn);
+    }
+    if (btn) {
+      const n = blockId === DIR.id ? helpers().length : 0;
+      btn.textContent = `Адм. помощники (${n})`;
+      btn.style.display = n ? '' : 'none';
+    }
+    return r;
+  };
+  // дерево дирекции по ссылке уже открыто до этого файла — ставим ссылки сразу
+  if (state.view === 'tree' && state.blockId === DIR.id) openTree('setlgroup', state.blockId, state.blockName);
+
   window.OBJ_MODALS = { openQueue, openJk, openPerson };
 })();

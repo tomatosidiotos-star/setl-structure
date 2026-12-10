@@ -50,8 +50,10 @@
   100% { box-shadow: 0 0 0 10px rgba(60, 131, 246, 0), 0 0 22px 4px rgba(60, 131, 246, 0); }
 }
 
-/* в дереве объектов юридические лица холдинга ни к чему */
-#view-tree.is-objects #btn-legal-open { display: none !important; }
+/* шапка дерева дирекции: «Список юридических лиц» (застройщики) и «Адм. помощники» — ссылками в ряд */
+#btn-objhelp-open { margin-left: 16px; }
+.obj-helpers .vm-row { align-items: flex-start; }
+.obj-helpers .vm-section + .vm-section { margin-top: 24px; }
 
 /* ---------- Версии раздела — список в боковой заглушке (вместо серых полосок сверху) ---------- */
 .obj-vers { display: flex; flex-direction: column; gap: 4px; margin: -8px 0 22px; }

@@ -34,6 +34,7 @@
   man('ob-shirokov', 'Широков Борис Ильич', 'Руководитель дирекции генерального подряда', GP, 'ob-ershov', { leads: [GP] });
   man('ob-osipov', 'Осипов Денис Маркович', 'Заместитель руководителя дирекции генерального подряда', GP, 'ob-shirokov');
   man('ob-orlova', 'Орлова Дарья Викторовна', 'Административный помощник', D1, 'ob-mironov');
+  man('ob-zhuravleva', 'Журавлёва Инна Сергеевна', 'Административный помощник', D1, 'ob-mironov');
   // команда объектов: инженеры дирекции, ПТО; Корнилов — из дирекции по качеству (работает и на объектах)
   man('ob-kornilov', 'Корнилов Тимур Эдуардович', 'Ведущий инженер по строительству', QA, 'ob-ershov');
   man('ob-kovalev', 'Ковалёв Артур Игоревич', 'Инженер по строительству', D1, 'ob-vershinin');
@@ -82,10 +83,10 @@
   // оч. 1 и 2 ведут двое РП — пример карточки с двумя руководителями проекта
   q('ojk-bionika', 'оч. 1', BI('1 оч.'), ['ob-tarasenko', 'ob-loginov'], 'ob-gromova', 'ob-shirokov', T('ob-krylov', 'ob-kovalev', null, 'ob-belova'), ['ob-orlova']);
   q('ojk-bionika', 'оч. 2', BI('2 оч.'), ['ob-tarasenko', 'ob-loginov'], 'ob-gromova', 'ob-shirokov', T('ob-krylov', null, null, 'ob-belova'));
-  q('ojk-bionika', 'ДОО на 350 мест', BI('ДОО на 350 мест'), ['ob-safonov'], 'ob-sedov', 'ob-osipov', T('ob-zubov', null, null, 'ob-tikhonova'));
-  q('ojk-bionika', 'Школа на 825 мест', BI('Школа на 825 мест'), ['ob-safonov'], 'ob-sedov', 'ob-osipov', T('ob-zubov', null, null, 'ob-tikhonova'));
+  q('ojk-bionika', 'ДОО на 350 мест', BI('ДОО на 350 мест'), ['ob-safonov'], 'ob-sedov', 'ob-osipov', T('ob-zubov', null, null, 'ob-tikhonova'), ['ob-zhuravleva']);
+  q('ojk-bionika', 'Школа на 825 мест', BI('Школа на 825 мест'), ['ob-safonov'], 'ob-sedov', 'ob-osipov', T('ob-zubov', null, null, 'ob-tikhonova'), ['ob-zhuravleva']);
 
-  jk('ojk-pargolovo', 'Парголово, участок 11', 'ООО «СЗ «Строительство»', 'Парголово, Пригородный');
+  jk('ojk-pargolovo', 'Парголово, участок 11', 'ООО «СЗ «Строительство»', 'Парголово, Пригородный', ['ob-zhuravleva']);
 
   // закрепления на объектах других дирекций (в «Закреплении за объектами» карточки сотрудника)
   const elsewhere = {
