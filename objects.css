@@ -89,6 +89,10 @@
 .obj-city:hover .obj-city__arrow { color: var(--red); transform: translateX(4px); }
 .obj-city:hover .obj-city__sky { transform: scaleY(1.04); }   /* город чуть «подрастает» */
 .obj-city:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+/* окна: при наведении зажигаются вразнобой (задержка --d у каждого окна задаётся в skyline), гаснут сразу */
+.obj-city__win rect { fill: #ffc24d; opacity: 0; transition: opacity .25s ease; }
+.obj-city:hover .obj-city__win rect { opacity: 1; transition-delay: var(--d); }
+@media (prefers-reduced-motion: reduce) { .obj-city:hover .obj-city__win rect { transition-delay: 0s; } }
 
 /* ---------- Страница «Объекты строительства» (версия 2): фон и карточки как на главной ---------- */
 #view-objects { background: #f6f6f6; padding-bottom: 40px; }

@@ -284,7 +284,7 @@
   function skyline() {
     let seed = 11;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;   // одинаковый город при каждой отрисовке
-    let x = 0, prev = 0, out = '', i = 0;
+    let x = 0, prev = 0, out = '', win = '', i = 0;
     const R = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/>`;
     while (x < SKY_W) {
       const tower = i % 4 === 1 || rnd() < .12;   // ритм: высотка примерно через три дома, чтобы читался город, а не забор
@@ -299,8 +299,23 @@
       } else if (tower && t < .75) {                                         // шпиль у высотки
         out += R(x + Math.round(w / 2) - 2, SKY_H - h - 22, 4, 26);
       }
+      win += windows(x, w, h, rnd);
       prev = h; x += w; i++;
     }
+    return out + `<g class="obj-city__win">${win}</g>`;
+  }
+
+  // окна дома: сетка над нижней полосой с надписью. Видны только при наведении — горит примерно половина,
+  // каждое со своей задержкой, поэтому свет зажигается по городу вразнобой, а не разом.
+  function windows(x, w, h, rnd) {
+    const WW = 5, WH = 6, GX = 10, GY = 11;
+    const cols = Math.floor((w - 8) / GX), top = SKY_H - h + 9, bottom = SKY_H - BAND - 6;
+    if (cols < 1) return '';
+    const x0 = x + Math.round((w - (cols - 1) * GX - WW) / 2);
+    let out = '';
+    for (let y = top; y + WH <= bottom; y += GY)
+      for (let c = 0; c < cols; c++)
+        if (rnd() < .55) out += `<rect x="${x0 + c * GX}" y="${y}" width="${WW}" height="${WH}" rx="1" style="--d:${Math.round(rnd() * 700)}ms"/>`;
     return out;
   }
 
