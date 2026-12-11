@@ -34,7 +34,10 @@
     ['ast-9',  'Овсянкина Мария Глебовна',   PERSONAL, ['p:Ермакова М.В.']],
     ['ast-10', 'Клестова Елена Тимуровна',   PERSONAL, ['p:Ермакова М.В.']],
     ['ast-11', 'Куликова Софья Павловна',    ADMIN,    ['d:Юридический департамент', 'd:Департамент внутреннего контроля']],
-    ['ast-12', 'Дроздова Нина Аркадьевна',   ADMIN,    ['d:Дирекция по строительству №1', 'd:Дирекция по строительству №2']],
+    ['ast-12', 'Дроздова Нина Аркадьевна',   ADMIN,    ['d:Дирекция по строительству №2']],
+    // помощники дирекции №1 — те же люди, что на её объектах (objects-db.js, письмо 11.12)
+    ['ast-14', 'Орлова Дарья Викторовна',    ADMIN,    ['d:Дирекция по строительству №1']],
+    ['ast-15', 'Журавлёва Инна Сергеевна',   ADMIN,    ['d:Дирекция по строительству №1']],
     // одна и та же — ассистент руководителя и помощник узла (смешанная привязка)
     ['ast-13', 'Чижова Вероника Олеговна',   ADMIN,    ['p:Кремлёва Е.С.', 'd:Административный департамент']],
   ];
@@ -52,8 +55,14 @@
     const [f, i, o] = fullName.split(' '); n++;
     return { id, fullName, name: `${f} ${i[0]}.${o[0]}.`, role, photo: null,
       phone: `+7 (812) 000-${String(40 + n).padStart(2, '0')}-${String(10 + n * 7 % 90).padStart(2, '0')}`,
-      email: `assistant${n}@example.ru`, office: String(200 + n * 3), _ast: { targets: [] } };
+      email: `assistant${n}@example.ru`, office: String(200 + n * 3), _ast: { targets: [] },
+      ...objContacts(fullName) };
   };
+  // человек есть и в базе объектов — те же телефон и почта, что в его карточке там
+  function objContacts(fullName) {
+    const p = window.OBJ_DB && Object.values(window.OBJ_DB.people).find(x => x.fullName === fullName);
+    return p ? { phone: p.phone, email: p.email } : {};
+  }
 
   /* ---------- Раскладка базы по дереву «Тестового блока» ---------- */
   const tree = ORG_DATA.trees && ORG_DATA.trees[BLOCK];

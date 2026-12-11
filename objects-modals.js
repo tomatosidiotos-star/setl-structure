@@ -3,10 +3,14 @@
    Открываются в окне модалок сайта (#v2-modal) и собраны из его же деталей: строка человека, разделы,
    «Место в структуре», шапка сотрудника и контакты. Порядок блоков — как у карточек оргструктуры:
    — очередь: наименование → руководитель(и) проекта → руководитель подготовки проекта →
-     начальник строительства (ДГП) → адм. помощник → место в структуре → команда (штатка, «Не назначен»);
+     начальник строительства (ДГП) → адм. помощники дирекции → место в структуре → команда;
    — ЖК: наименование, застройщик → руководитель дирекции → основные ответственные (все РП, РПП, ДГП очередей)
-     → адм. помощник → очереди → место в структуре → команда всех очередей без повторов
+     → адм. помощники дирекции → очереди → место в структуре → команда всех очередей без повторов
      (разные должности на разных очередях — несколько строк в одной карточке);
+   — команда (письмо 11.12): рабочие группы на языке строителей («Служба заказчика», «Технический заказчик»,
+     «Контроль качества»…), каждая раскрывается по клику; в строке человека — должность и его подразделение.
+     В команде и офисные (финансы, юристы). Незанятая должность штатки — «Не назначен» в своей группе.
+   — адм. помощники на объектах = адм. помощники дирекции (письмо 11.12): одни и те же на всех её объектах;
    — сотрудник: сначала обычная карточка (шапка → руководитель → контакты → персональный ассистент →
      подразделения → управленческая структура), в самом низу — «Закрепление за объектами»: все объекты
      человека в любых дирекциях, внутри ЖК — по очередям (очередь — роли на ней). Очереди везде по номерам.
@@ -57,6 +61,25 @@
         ${st.sub ? `<div class="${last ? 'vm-wz-role' : 'vm-wz-sub'}">${esc(st.sub)}</div>` : ''}</div></div>`;
     }).join('')}</div>`;
   }
+  // команда рабочими группами: заголовок-строка «Группа  N» раскрывает людей группы. items: [{ unit, order, html }]
+  const unitOf = pid => P(pid).unit || P(pid).dept;
+  const groupOf = unit => (DB.GROUPS.find(g => g.units.includes(unit)) || { name: 'Другие' }).name;
+  const ICON_GRP = '<svg width="16" height="13" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="4" r="2.5"/><path d="M1 13c0-2.5 1.8-4 4-4s4 1.5 4 4"/><circle cx="13" cy="4" r="2.5"/><path d="M17 13c0-2.5-1.8-4-4-4"/></svg>';
+  const ICON_CHEV = '<svg class="obj-grp__chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function teamGroups(items) {
+    const by = new Map(DB.GROUPS.map(g => [g.name, []]));
+    items.forEach(it => { const g = groupOf(it.unit); if (!by.has(g)) by.set(g, []); by.get(g).push(it); });
+    return [...by].filter(([, a]) => a.length).map(([name, a]) => `<div class="obj-grp">
+      <div class="vm-row vm-row--dept obj-grp__head" role="button" tabindex="0" aria-expanded="false">
+        <div class="vm-ava-dept obj-grp__ico">${ICON_GRP}</div>
+        <div class="vm-row-info"><div class="vm-row-name">${esc(name)}</div></div>
+        <span class="obj-grp__n">${a.length}</span>${ICON_CHEV}</div>
+      <div class="obj-grp__body" hidden>${a.sort((x, y) => x.order - y.order).map(x => x.html).join('')}</div></div>`).join('');
+  }
+  const staffOrder = pos => { const i = DB.STAFF.indexOf(pos); return i < 0 ? DB.STAFF.length : i; };
+  const vacantUnit = pos => DB.STAFF_UNIT[pos] || DIR.name;
+  // адм. помощники дирекции — в модалках очереди и ЖК одни и те же
+  const helpersSection = () => section(H1.assistants.length > 1 ? 'Адм. помощники' : 'Адм. помощник', H1.assistants.map(pid => personRow(pid)).join(''));
   const title = (t, sub) => `<div class="obj-m-head"><div class="obj-m-title">${esc(t)}</div>${sub ? `<div class="obj-m-sub">${esc(sub)}</div>` : ''}</div>`;
   const rpNames = q => q.rp.length ? q.rp.map(id => P(id).name).join(', ') : 'РП не назначен';
   const allQ = () => Object.values(DB.queues);
@@ -91,16 +114,17 @@
     html += section(q.rp.length > 1 ? 'Руководители проекта' : 'Руководитель проекта', rpBody);
     html += section('Руководитель подготовки проекта', q.rpp ? personRow(q.rpp) : vacantRow(['Руководитель подготовки проекта']));
     html += section(ROLE.dgp, q.dgp ? personRow(q.dgp) : vacantRow([ROLE.dgp]));
-    html += section(q.assistants.length > 1 ? 'Адм. помощники' : 'Адм. помощник', q.assistants.map(pid => personRow(pid)).join(''));
+    html += helpersSection();
     html += section('Место в структуре', wizard([
       { label: DIR.name, sub: P(H1.head).fullName, attrs: 'data-dir' },
       { label: j.name, sub: j.dev, attrs: `data-jk="${j.id}"` },
       { label: q.short, sub: q.rp.length ? 'РП: ' + rpNames(q) : 'РП не назначен' },
     ]));
-    html += section('Команда', q.team.map(t => t.pid ? personRow(t.pid, { lines: [esc(t.position) + deptTag(t.pid)] }) : vacantRow([esc(t.position)])).join(''));
+    html += section('Команда', teamGroups(q.team.map(t => t.pid
+      ? { unit: unitOf(t.pid), order: staffOrder(t.position), html: personRow(t.pid, { lines: [esc(t.position), esc(unitOf(t.pid))] }) }
+      : { unit: vacantUnit(t.position), order: staffOrder(t.position) + .5, html: vacantRow([esc(t.position), esc(vacantUnit(t.position))]) })));
     show('Объект строительства', [crumbDept, crumbDir, crumbJk(j.id)], { label: q.short, type: 'obj-q', id: qid }, html);
   }
-  const deptTag = pid => P(pid).dept !== DIR.name ? ` • ${esc(P(pid).dept)}` : '';
 
   /* ---------- ЖК ---------- */
   function openJk(jid) {
@@ -117,7 +141,7 @@
     html += roleBlock('rp', 'Руководитель проекта', 'Руководители проекта');
     html += roleBlock('rpp', 'Руководитель подготовки проекта', 'Руководители подготовки проекта');
     html += roleBlock('dgp', ROLE.dgp, 'Начальники строительства (ДГП)');
-    html += section(j.assistants.length > 1 ? 'Адм. помощники' : 'Адм. помощник', j.assistants.map(pid => personRow(pid)).join(''));
+    html += helpersSection();
     html += section('Очереди и соцобъекты', qs.length
       ? qs.map(q => objRow(`data-q="${q.id}"`, q.short, q.rp.length ? `${esc(rpNames(q))} • руководитель проекта` : 'РП не назначен')).join('')
       : '<div class="vm-no-manager">Очередей пока нет</div>');
@@ -133,11 +157,14 @@
       const m = team.get(t.pid); if (!m.has(t.position)) m.set(t.position, []); m.get(t.position).push(q.id);
     }));
     const posLine = (pos, ids) => `${esc(pos)} — ${ids.length === qs.length ? 'все очереди' : qLinks(ids, 3)}`;
-    const order = pos => DB.STAFF.indexOf(pos);
-    html += section('Команда',
-      [...team].sort((a, b) => Math.min(...[...a[1].keys()].map(order)) - Math.min(...[...b[1].keys()].map(order)))
-        .map(([pid, m]) => personRow(pid, { lines: [...m].map(([pos, ids], i) => posLine(pos, ids) + (i ? '' : deptTag(pid))) })).join('')
-      + [...vac].map(([pos, ids]) => vacantRow([posLine(pos, [...new Set(ids)])])).join(''));
+    // подразделение — последней строкой: у человека бывает несколько должностей по очередям
+    const unitLine = u => esc(u);
+    html += section('Команда', teamGroups([
+      ...[...team].map(([pid, m]) => ({ unit: unitOf(pid), order: Math.min(...[...m.keys()].map(staffOrder)),
+        html: personRow(pid, { lines: [...[...m].map(([pos, ids]) => posLine(pos, ids)), unitLine(unitOf(pid))] }) })),
+      ...[...vac].map(([pos, ids]) => ({ unit: vacantUnit(pos), order: staffOrder(pos) + .5,
+        html: vacantRow([posLine(pos, [...new Set(ids)]), unitLine(vacantUnit(pos))]) })),
+    ]));
     show('Жилой комплекс', [crumbDept, crumbDir], { label: j.name, type: 'obj-jk', id: jid }, html);
   }
 
@@ -147,17 +174,18 @@
   function assignRows(pid) {
     const rows = [];
     H1.jks.forEach(jid => {
-      const j = J(jid), lines = [];
-      if (j.assistants.includes(pid)) lines.push('Весь ЖК — Адм. помощник');
+      const j = J(jid), lines = [], byQ = [];
       [...j.queues].sort(qOrder).map(Q).forEach(q => {
         const roles = [];
         if (q.rp.includes(pid)) roles.push(ROLE.rp);
         if (q.rpp === pid) roles.push(ROLE.rpp);
         if (q.dgp === pid) roles.push(ROLE.dgp);
-        if (q.assistants.includes(pid)) roles.push('Адм. помощник');
         q.team.filter(t => t.pid === pid).forEach(t => roles.includes(t.position) || roles.push(t.position));
         if (roles.length) lines.push(`<span class="vm-row-also-link" data-q="${q.id}">${esc(q.short)}</span> — ${roles.map(esc).join(', ')}`);
+        byQ.push(roles.join(', '));
       });
+      // на всех очередях ЖК одно и то же (так у офисных) — одной строкой
+      if (byQ.length > 1 && byQ[0] && byQ.every(r => r === byQ[0])) lines.splice(0, lines.length, `Все очереди — ${esc(byQ[0])}`);
       if (!lines.length) return;
       const MAX = 4, shown = lines.length > MAX + 1 ? lines.slice(0, MAX) : lines;
       const more = lines.length > shown.length
@@ -183,11 +211,14 @@
 
     // где работает (оргструктура): подразделение и то, что возглавляет — переход в структуру людей
     const depts = [...new Set([p.dept, ...(p.leads || [])])].filter(Boolean);
-    html += section('Подразделения', depts.map(d => objRow(`data-org="${esc(d)}"`, d, `${(p.leads || []).includes(d) ? 'Руководитель' : esc(p.position)} · Строительный блок`)).join(''));
+    const block = p.block || 'Строительный блок';
+    html += section('Подразделения', depts.map(d => objRow(`data-org="${esc(d)}"`, d, `${(p.leads || []).includes(d) ? 'Руководитель' : esc(p.position)} · ${esc(block)}`)).join(''));
     // управленческая структура — его место в оргструктуре (рыба: блок → департамент → подразделение)
-    const path = [{ label: 'Группа строительных компаний' }, { label: 'Строительный блок' }];
-    if (p.dept !== H1.dept) path.push({ label: H1.dept });
-    path.push({ label: p.dept, sub: (p.leads || []).includes(p.dept) ? 'Руководитель' : '' }, { label: p.fullName, sub: p.position });
+    const path = [{ label: 'Группа строительных компаний' }, { label: block }];
+    if (!p.block && p.dept !== H1.dept) path.push({ label: H1.dept });
+    path.push({ label: p.dept, sub: (p.leads || []).includes(p.dept) ? 'Руководитель' : '' });
+    if (p.unit) path.push({ label: p.unit });
+    path.push({ label: p.fullName, sub: p.position });
     html += section('Управленческая структура', wizard(path));
     html += section('Закрепление за объектами', assignRows(pid));
     show('Сотрудник', crumbs || [crumbDept, crumbDir], { label: p.fullName }, html);
@@ -205,6 +236,12 @@
     inner.querySelectorAll('[data-else-dir]').forEach(el => el.addEventListener('click', () => {
       closeV2Modal(); window.OBJ_UI && window.OBJ_UI.openDirection(el.dataset.elseDir, el.dataset.elseObj);
     }));
+    inner.querySelectorAll('.obj-grp__head').forEach(h => {
+      const toggle = e => { e.stopPropagation(); const open = h.getAttribute('aria-expanded') !== 'true';
+        h.setAttribute('aria-expanded', open); h.nextElementSibling.hidden = !open; };
+      h.addEventListener('click', toggle);
+      h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(e); } });
+    });
     inner.querySelectorAll('.obj-m-more-btn').forEach(b => b.addEventListener('click', e => {
       e.stopPropagation(); b.previousElementSibling.hidden = false; b.remove();
     }));
@@ -294,7 +331,8 @@
 
   /* ---------- Шапка дерева дирекции: «Список юридических лиц» и «Адм. помощники» ----------
      Юр. лица дирекции — застройщики её ЖК (РЫБА: директора, бухгалтеры, ИНН, телефоны выдуманные).
-     Адм. помощники — те, кто закреплён за ЖК или очередью, и ассистенты руководства дирекции. */
+     Адм. помощники — помощники дирекции (письмо 11.12: на объектах те же, своих у ЖК нет); в упр. структуре
+     у дирекции те же люди (assistants.js). */
   const LE_FISH = [['Сомов А.В.', 'Мартынова О.С.'], ['Лисицына Е.Н.', 'Кротова И.А.'], ['Грачёв П.Р.', 'Воробьёв Д.Е.']];
   const LEGAL = { [DIR.id]: [...new Set(DIR.jks.map(id => J(id).dev))].map((name, i) => ({
     name, director: (LE_FISH[i] || LE_FISH[0])[0], accountant: (LE_FISH[i] || LE_FISH[0])[1],
@@ -309,33 +347,11 @@
     try { return origLegal.apply(this, arguments); } finally { co.legalEntities = keep; }
   };
 
-  // кто помогает и где: руководство дирекции (ассистент) и объекты (весь ЖК и/или очереди)
-  function helpers() {
-    const m = new Map();
-    const get = pid => { if (!m.has(pid)) m.set(pid, { pid, lead: [], jks: new Map() }); return m.get(pid); };
-    [H1.head, H1.deputy].forEach(id => { const p = P(id); if (p && p.assistant) get(p.assistant).lead.push(id); });
-    DIR.jks.forEach(jid => {
-      const j = J(jid), at = (pid) => { const g = get(pid); if (!g.jks.has(jid)) g.jks.set(jid, { whole: false, qs: [] }); return g.jks.get(jid); };
-      (j.assistants || []).forEach(pid => { at(pid).whole = true; });
-      j.queues.forEach(qid => (Q(qid).assistants || []).forEach(pid => at(pid).qs.push(qid)));
-    });
-    return [...m.values()].filter(g => P(g.pid)).sort((a, b) => P(a.pid).fullName.localeCompare(P(b.pid).fullName, 'ru'));
-  }
   function openHelpers() {
-    const list = helpers();
-    const row = g => {
-      const p = P(g.pid);
-      const lines = [
-        ...g.lead.map(id => `Ассистент руководителя: <span class="vm-row-also-link" data-obj-pid="${id}">${esc(P(id).name)}</span>`),
-        ...[...g.jks].map(([jid, x]) => `<span class="vm-row-also-link" data-jk="${jid}">${esc(J(jid).name)}</span> — `
-          + [x.whole && 'весь ЖК', x.qs.length && qLinks(x.qs)].filter(Boolean).join(', ')),
-      ];
-      return personRow(g.pid, { lines: [esc(p.position)], also: lines.map(l => `<div class="vm-row-role obj-m-line">${l}</div>`).join('') });
-    };
-    const lead = list.filter(g => g.lead.length), obj = list.filter(g => g.jks.size);
+    const list = H1.assistants;
     document.getElementById('sp-title').textContent = `Адм. помощники (${list.length})`;
     const body = document.getElementById('sp-body');
-    body.innerHTML = `<div class="obj-helpers">${section('Руководство дирекции', lead.map(row).join(''))}${section('Объекты', obj.map(row).join(''))}</div>`;
+    body.innerHTML = `<div class="obj-helpers">${section(DIR.name, list.map(pid => personRow(pid, { lines: [esc(P(pid).position), 'Все объекты дирекции'] })).join(''))}</div>`;
     bind(body, [crumbDept, crumbDir]);
     body.scrollTop = 0;
     openPanel();
@@ -361,7 +377,7 @@
       acts.appendChild(btn);
     }
     if (btn) {
-      const n = blockId === DIR.id ? helpers().length : 0;
+      const n = blockId === DIR.id ? H1.assistants.length : 0;
       btn.textContent = `Адм. помощники (${n})`;
       btn.style.display = n ? '' : 'none';
     }
