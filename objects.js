@@ -202,7 +202,7 @@
   const VARIANTS = [
     { id: '1', name: 'Версия 1', hint: 'Карточки дирекций' },
     { id: '2', name: 'Версия 2', hint: 'Город' },
-    { id: '3', name: 'Версия 3', hint: 'Город с вывеской' },
+    { id: '3', name: 'Версия 3', hint: 'Город-баннер' },
   ];
   const KEY = 'setl-objects-variant';
   let variant = '1';
@@ -239,7 +239,7 @@
     if (!view || !companies || view.querySelector('.obj-panel')) return;
     const panel = document.createElement('section');
     companies.after(panel);
-    if (variant === '2') mountCity(panel); else if (variant === '3') mountTown(panel); else mountCards(panel);
+    if (variant === '2') mountCity(panel); else if (variant === '3') mountBanner(panel); else mountCards(panel);
   }
 
   // версия 1: дирекции департамента строительства; в карточке — только объекты 2-го уровня (вложенные — в дереве)
@@ -304,113 +304,19 @@
     return out;
   }
 
-  /* ---------- Версия 3: подробный город, «Объекты строительства» — вывеской на крыше, как у ЖК ----------
-     Слои: дальние дома (серый силуэт) → ближние белые дома с окнами, стройка с краном, деревья →
-     в центре главный дом с буквами на крыше. Наведение: зажигаются окна, вывеска светится, груз на кране качается.
-     Ширина с запасом (slice) — на узких экранах край города обрезается, центр с вывеской всегда на месте. */
-  const TW = 2400, TH = 300, GROUND = 292, HERO_W = 320, HERO_H = 176;
-  function mountTown(panel) {
-    panel.className = 'obj-panel obj-panel--town';
+  /* ---------- Версия 3: «Город-баннер» ----------
+     Карточка-баннер: слева крупно «Объекты Setl», справа белый город (рендер, уходит за край карточки).
+     Наведение — вечер: карточка темнеет, проявляется кадр того же города с горящими окнами.
+     Клик — страница «Объекты строительства». */
+  function mountBanner(panel) {
+    panel.className = 'obj-panel obj-panel--banner';
     panel.innerHTML = `
-      <button class="obj-town" type="button" aria-label="Объекты строительства">
-        <svg class="obj-town__svg" viewBox="0 0 ${TW} ${TH}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${town()}</svg>
-        <span class="obj-sign" style="bottom:${TH - (GROUND - HERO_H)}px">
-          <span class="obj-sign__text">Объекты строительства</span><span class="obj-sign__frame"></span>
-        </span>
+      <button class="obj-banner" type="button" aria-label="Объекты строительства">
+        <img class="obj-banner__city" src="Photos/objects/city-day.webp" alt="" width="1521" height="856" decoding="async">
+        <img class="obj-banner__city obj-banner__city--night" src="Photos/objects/city-night.webp" alt="" width="1521" height="856" decoding="async" loading="lazy">
+        <span class="obj-banner__title">Объекты<br>Setl</span>
       </button>`;
-    panel.querySelector('.obj-town').addEventListener('click', openObjectsPage);
-  }
-  function town() {
-    let seed = 23;
-    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const R = (x, y, w, h, cls, extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}"${cls ? ` class="${cls}"` : ''}${extra}/>`;
-    let win = 0;
-    // окна сеткой; каждое — со своей задержкой, чтобы при наведении загорались вразнобой
-    const windows = (x, y, w, h, cols, rows, ww = 7, wh = 9) => {
-      let o = '';
-      const gx = (w - cols * ww) / (cols + 1), gy = (h - rows * wh) / (rows + 1);
-      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-        const lit = rnd() < .45 ? ' obj-town__win--lit' : '';
-        o += `<rect class="obj-town__win${lit}" style="--d:${(rnd() * .6).toFixed(2)}s" x="${(x + gx + c * (ww + gx)).toFixed(1)}" y="${(y + gy + r * (wh + gy)).toFixed(1)}" width="${ww}" height="${wh}" rx="1.5"/>`;
-        win++;
-      }
-      return o;
-    };
-    // дом: белый фасад, боковая грань чуть темнее (объём), окна, у части — ступенчатая крыша или балконы
-    const building = (x, w, h, kind) => {
-      const y = GROUND - h;
-      let o = R(x, y, w, h + 4, 'obj-town__wall', ' rx="2"') + R(x + w - 8, y, 8, h + 4, 'obj-town__side');
-      if (kind === 'tower') {
-        const cw = Math.round(w * .55);
-        o += R(x + (w - cw) / 2, y - 18, cw, 20, 'obj-town__wall', ' rx="2"') + R(x + w / 2 - 1.5, y - 40, 3, 24, 'obj-town__mast');
-        o += windows(x + 4, y + 8, w - 16, h - 20, Math.max(2, Math.round((w - 16) / 16)), Math.round((h - 20) / 17));
-      } else if (kind === 'block') {
-        o += windows(x + 4, y + 10, w - 16, h - 24, Math.max(3, Math.round((w - 16) / 17)), Math.round((h - 24) / 18));
-        for (let yy = y + 26; yy < GROUND - 16; yy += 36) o += R(x + 6, yy, w - 20, 2, 'obj-town__line');   // балконы
-      } else if (kind === 'house') {
-        o = `<path class="obj-town__wall" d="M${x} ${GROUND + 4}V${y + 14}L${x + w / 2} ${y - 8}L${x + w} ${y + 14}V${GROUND + 4}Z"/>`
-          + `<path class="obj-town__roof" d="M${x - 4} ${y + 16}L${x + w / 2} ${y - 10}L${x + w + 4} ${y + 16}" fill="none"/>`
-          + windows(x + 2, y + 18, w - 4, h - 26, 2, Math.max(1, Math.round((h - 26) / 20)));
-      }
-      return o;
-    };
-    // стройка: каркас перекрытий и колонн, верхние этажи без стен, рядом башенный кран
-    const site = (x, w, h) => {
-      const y = GROUND - h, floors = Math.round(h / 22);
-      let o = '';
-      const done = Math.round(floors * .55);
-      o += R(x, GROUND - done * 22, w, done * 22 + 4, 'obj-town__wall');
-      o += windows(x + 2, GROUND - done * 22 + 4, w - 4, done * 22 - 8, Math.round(w / 18), done);
-      for (let f = done; f <= floors; f++) o += R(x - 2, GROUND - f * 22, w + 4, 3, 'obj-town__slab');
-      for (let c = 0; c <= 4; c++) o += R(x + c * (w - 3) / 4, y, 3, GROUND - done * 22 - y, 'obj-town__slab');
-      // кран: мачта, стрела, противовес, трос с грузом
-      const mx = x + w + 26, top = y - 70;
-      o += `<g class="obj-town__crane">` + R(mx, top, 6, GROUND - top, 'obj-town__mast')
-        + `<path class="obj-town__lattice" d="${Array.from({ length: Math.floor((GROUND - top) / 12) }, (_, i) => `M${mx} ${top + i * 12}L${mx + 6} ${top + i * 12 + 12}`).join('')}"/>`
-        // стрела — влево, над строящимся домом; противовес — справа
-        + R(mx - 140, top - 4, 206, 5, 'obj-town__mast') + R(mx + 42, top + 1, 22, 12, 'obj-town__weight')
-        + `<path class="obj-town__lattice" d="M${mx + 3} ${top - 22}L${mx - 136} ${top - 3}M${mx + 3} ${top - 22}L${mx + 62} ${top - 3}"/>`
-        + R(mx, top - 24, 6, 22, 'obj-town__mast')
-        + `<g class="obj-town__hook"><path class="obj-town__cable" d="M${mx - 96} ${top + 1}V${top + 50}"/>` + R(mx - 106, top + 50, 20, 12, 'obj-town__load') + `</g></g>`;
-      return o;
-    };
-    const tree = (x) => {
-      const r = 9 + rnd() * 7;
-      return `<g class="obj-town__tree">${R(x - 1.5, GROUND - r, 3, r + 4, 'obj-town__trunk')}<circle cx="${x}" cy="${GROUND - r - r * .7}" r="${r}"/><circle cx="${x - r * .6}" cy="${GROUND - r * .9}" r="${r * .7}"/><circle cx="${x + r * .6}" cy="${GROUND - r * .85}" r="${r * .75}"/></g>`;
-    };
-
-    // дальний план — серый силуэт без деталей
-    let far = '', x = 0;
-    while (x < TW) { const w = 26 + rnd() * 54, h = 80 + rnd() * 140; far += R(x.toFixed(0), (GROUND - h).toFixed(0), (w + 1).toFixed(0), (h + 4).toFixed(0), 'obj-town__far', ' rx="2"'); x += w; }
-
-    // ближний план — по обе стороны от главного дома
-    const cx = TW / 2, heroL = cx - HERO_W / 2, heroR = cx + HERO_W / 2;
-    let near = '', trees = '';
-    const fill = (from, to, dir) => {
-      let pos = from, i = 0;
-      while (dir > 0 ? pos < to : pos > to) {
-        const pick = rnd(), siteHere = dir > 0 && i === 1;   // одна стройка — вторым домом справа от центра, чтобы кран целиком был в кадре
-        const kind = siteHere ? 'site' : pick < .32 ? 'tower' : pick < .72 ? 'block' : 'house';
-        const w = kind === 'tower' ? 60 + rnd() * 30 : kind === 'block' ? 110 + rnd() * 60 : kind === 'house' ? 46 + rnd() * 18 : 100;
-        const h = kind === 'tower' ? 160 + rnd() * 60 : kind === 'block' ? 100 + rnd() * 60 : kind === 'house' ? 56 + rnd() * 18 : 160;
-        const gap = 10 + rnd() * 28, span = w + (kind === 'site' ? 170 : 0);
-        const bx = dir > 0 ? pos + gap : pos - gap - span;
-        near += kind === 'site' ? site(bx, w, h) : building(bx, w, h, kind);
-        if (rnd() < .7) trees += tree(dir > 0 ? bx + span + gap / 2 + 4 : bx - gap / 2 - 4);
-        pos = dir > 0 ? bx + span : bx; i++;
-      }
-    };
-    fill(heroR + 10, TW + 40, 1);
-    fill(heroL - 10, -40, -1);
-
-    // главный дом — под вывеской: шире, с козырьком входа
-    const hy = GROUND - HERO_H;
-    let hero = R(heroL, hy, HERO_W, HERO_H + 4, 'obj-town__wall obj-town__hero', ' rx="3"') + R(heroR - 10, hy, 10, HERO_H + 4, 'obj-town__side')
-      + windows(heroL + 6, hy + 12, HERO_W - 22, HERO_H - 52, 12, 6, 8, 10)
-      + R(cx - 34, GROUND - 30, 68, 34, 'obj-town__door', ' rx="3"') + R(cx - 48, GROUND - 36, 96, 6, 'obj-town__canopy', ' rx="3"');
-
-    return `<g>${far}</g><g>${near}</g>${hero}<g>${trees}</g>${tree(heroL - 22)}${tree(heroR + 24)}`
-      + R(0, GROUND, TW, TH - GROUND, 'obj-town__ground');
+    panel.querySelector('.obj-banner').addEventListener('click', openObjectsPage);
   }
 
   /* ---------- Страница «Объекты строительства» (версия 2): карточки дирекций, клик — дерево отдельным экраном ---------- */

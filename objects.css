@@ -141,53 +141,34 @@
 .theme-frost .fr-peek > .fr-houses .fr-house:nth-child(4) { transition-delay: .21s; }
 @media (prefers-reduced-motion: reduce) { .theme-frost .fr-house, .theme-frost .fr-peek > .fr-houses .fr-house { transition: none; } }
 
-/* ---------- Версия 3: подробный город, «Объекты строительства» — буквами на крыше, как вывеска ЖК ---------- */
-.obj-panel--town { padding-top: 16px; }
-.obj-town {
-  position: relative; display: block; width: 100%; height: 300px; padding: 0; border: 0; background: none; cursor: pointer;
-  border-radius: 0 0 12px 12px; overflow: hidden;
+/* ---------- Версия 3: «Город-баннер» — карточка-баннер, слева крупная надпись, справа белый город (рендер) ----------
+   Сетка по макету: карточка 249 высотой, скругление 12; город 1521×856 со сдвигом 105 / −32 — край уходит за карточку.
+   Фон карточки — переменная --obj-banner-bg (пробуем светлый, голубой, красный).
+   Наведение: в городе вечереет и зажигается свет — плавно проявляется вечерний кадр того же города. */
+.obj-panel--banner { padding-top: 16px; }
+.obj-banner {
+  --obj-banner-bg: #fff; --obj-banner-night: #262d42;
+  position: relative; display: block; width: 100%; height: 249px; padding: 0; border: 0; border-radius: 12px; overflow: hidden;
+  background: var(--obj-banner-bg); cursor: pointer; text-align: left; transition: background-color .8s ease;
 }
-.obj-town:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
-.obj-town__svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-/* палитра главной: белые дома, серые детали, красный — только акценты (вывеска, козырёк, противовес) */
-.obj-town__far    { fill: #EDEDED; }
-.obj-town__wall   { fill: #fff; }
-.obj-town__side   { fill: #F1F1F1; }
-.obj-town__line   { fill: #ECECEC; }
-.obj-town__roof   { stroke: #DCDCDC; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
-.obj-town__win    { fill: #ECEEF1; transition: fill .45s ease var(--d, 0s); }
-.obj-town__slab, .obj-town__mast { fill: #D4D4D4; }
-.obj-town__lattice, .obj-town__cable { stroke: #D4D4D4; stroke-width: 1.5; fill: none; }
-.obj-town__weight, .obj-town__canopy { fill: #E2221C; }
-.obj-town__load   { fill: #CFCFCF; }
-.obj-town__door   { fill: #ECEEF1; }
-.obj-town__tree circle { fill: #E4E9E3; }
-.obj-town__trunk  { fill: #D9D9D9; }
-.obj-town__ground { fill: #fff; }
-.obj-town__hook   { transform-box: fill-box; transform-origin: 50% 0; }
-
-/* вывеска: красные буквы на тонкой раме с опорами, стоит на крыше главного дома */
-.obj-sign {
-  position: absolute; left: 50%; transform: translateX(-50%);
-  display: flex; flex-direction: column; align-items: center; pointer-events: none;
+.obj-banner:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+.obj-banner__city { position: absolute; left: 105px; top: -32px; width: 1521px; height: 856px; max-width: none; pointer-events: none; user-select: none; }
+.obj-banner__city--night { opacity: 0; transition: opacity .8s ease; }
+.obj-banner__title {
+  position: absolute; left: 41px; top: 34px; z-index: 1;
+  font-family: var(--f-exp); font-weight: 700; font-size: 60px; line-height: 1; color: #c4c4c4;
+  transition: color .8s ease;
 }
-.obj-sign__text {
-  font-family: var(--f-exp); font-weight: 600; font-size: 16px; line-height: 1; letter-spacing: .06em;
-  text-transform: uppercase; white-space: nowrap; color: var(--red); padding: 0 6px 4px;
-  transition: text-shadow .3s ease;
+.obj-banner:hover { background-color: var(--obj-banner-night); }
+.obj-banner:hover .obj-banner__city--night { opacity: 1; }
+.obj-banner:hover .obj-banner__title { color: rgba(255, 255, 255, .9); }
+@media (prefers-reduced-motion: reduce) { .obj-banner, .obj-banner__city--night, .obj-banner__title { transition: none; } }
+/* узкий экран: надпись меньше, город сдвинут — чтобы не наезжал на надпись */
+@media (max-width: 720px) {
+  .obj-banner { height: 200px; }
+  .obj-banner__title { font-size: 40px; left: 24px; top: 24px; }
+  .obj-banner__city { left: 40px; top: -10px; width: 1100px; height: 619px; }
 }
-.obj-sign__frame {   /* перекладина и опоры до крыши */
-  align-self: stretch; height: 12px; margin: 0 14px;
-  border-top: 2px solid #CFCFCF;
-  background: repeating-linear-gradient(90deg, #CFCFCF 0 2px, transparent 2px 46px) 0 0 / 100% 100% no-repeat;
-}
-
-/* наведение: город «оживает» — окна загораются вразнобой, вывеска светится, груз на кране качается */
-.obj-town:hover .obj-town__win--lit { fill: #FFE6A6; }
-.obj-town:hover .obj-sign__text { text-shadow: 0 0 10px rgba(226, 34, 28, .45), 0 0 2px rgba(226, 34, 28, .6); }
-.obj-town:hover .obj-town__hook { animation: obj-hook 2.4s ease-in-out infinite; }
-@keyframes obj-hook { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
-@media (prefers-reduced-motion: reduce) { .obj-town:hover .obj-town__hook { animation: none; } .obj-town__win { transition: none; } }
 
 /* ---------- Версия 3, страница «Объекты строительства»: дирекции заголовками, объекты — карточки с рендером ---------- */
 .obj-page--photos { margin-top: 24px; display: flex; flex-direction: column; gap: 32px; }
