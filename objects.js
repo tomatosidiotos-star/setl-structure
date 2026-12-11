@@ -359,40 +359,11 @@
     document.getElementById('view-landing').after(v);
     v.querySelector('.tv-back').addEventListener('click', () => { goTo('landing'); renderLanding(); });
   }
-  // содержимое страницы — по выбранной версии: 1–2 — карточки дирекций, 3 — дирекции заголовками, объекты — фото
+  // содержимое страницы — карточки дирекций во всех версиях главной (фото-страница версии 3 убрана 11.12:
+  // заказчику больше понравились карточки)
   function fillPage() {
     const body = document.querySelector('#view-objects .obj-page');
-    if (variant === '3') { body.className = 'obj-page obj-page--photos'; fillPhotos(body); }
-    else { body.className = 'obj-page'; body.innerHTML = '<div class="obj-grid"></div>'; fillCards(body.querySelector('.obj-grid')); }
-  }
-  /* Версия 3: по дирекции — заголовок (ведёт в её дерево) и ряд карточек объектов с рендером.
-     Карточка — верх карточки объекта из кита Практис: фото 220 со скруглением 12, затемнение, внизу
-     название (до 2 строк) и ответственный; наведение — фото чуть увеличивается. Рендер — пример
-     (один на всех, разный кадр); у части объектов рендера «нет» — заглушка кита со стройкой */
-  const NO_RENDER = /паркинг|склад|бизнес-центр|спорткомплекс|реконструкция|набережная|пересадочный/i;   // не жилой дом — заглушка вместо рендера
-  function fillPhotos(body) {
-    let k = 0;
-    body.innerHTML = DIRS.map(d => `
-      <section class="obj-dir">
-        <button class="obj-dir__head" type="button" data-dir="${d.id}">
-          <span class="obj-dir__title">${d.name}</span>
-          <svg class="obj-dir__arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span class="obj-dir__lead"><span class="obj-ava">${initials(d.head.name)}</span>${d.head.name}</span>
-        </button>
-        <div class="obj-photos">${d.objects.map(o => {
-          const name = o.dept.name, none = NO_RENDER.test(name), i = k++;
-          // один рендер на всех — разный кадр: сдвиг по ширине и зеркало через одну карточку
-          const style = none ? '' : ` style="object-position:${[50, 15, 85, 30, 70][i % 5]}% 60%;${i % 2 ? 'transform-origin:center;--flip:-1' : ''}"`;
-          return `<button class="obj-photo${none ? ' obj-photo--none' : ''}" type="button" data-dir="${d.id}" data-name="${name.replace(/"/g, '&quot;')}">
-            <img class="obj-photo__img" src="Photos/objects/${none ? 'placeholder.webp' : 'render-01.jpg'}" alt="" loading="lazy"${style}>
-            <span class="obj-photo__shade"></span>
-            <span class="obj-photo__titles"><span class="obj-photo__name">${name}</span><span class="obj-photo__sub">${o.jk ? o.jk.dev : `${o.name} · ${o.role.toLowerCase()}`}</span></span>
-          </button>`;
-        }).join('')}</div>
-      </section>`).join('');
-    const byId = id => DIRS.find(d => d.id === id);
-    body.querySelectorAll('.obj-dir__head').forEach(b => b.addEventListener('click', () => openDirection(byId(b.dataset.dir))));
-    body.querySelectorAll('.obj-photo').forEach(b => b.addEventListener('click', () => openDirection(byId(b.dataset.dir), b.dataset.name)));
+    body.className = 'obj-page'; body.innerHTML = '<div class="obj-grid"></div>'; fillCards(body.querySelector('.obj-grid'));
   }
   function openObjectsPage() {
     mountPage();
