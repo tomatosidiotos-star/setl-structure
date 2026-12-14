@@ -65,20 +65,20 @@
         ${st.sub ? `<div class="${last ? 'vm-wz-role' : 'vm-wz-sub'}">${esc(st.sub)}</div>` : ''}</div></div>`;
     }).join('')}</div>`;
   }
-  // команда рабочими группами: заголовок-строка «Группа  N» раскрывает людей группы. items: [{ unit, order, html }]
+  // команда рабочими группами — тем же аккордеоном, что «Список юридических лиц» (классы сайта le-acc):
+  // строка «Группа  N» с шевроном раскрывает людей группы. items: [{ unit, order, html }]
   const unitOf = pid => P(pid).unit || P(pid).dept;
   const groupOf = unit => (DB.GROUPS.find(g => g.units.includes(unit)) || { name: 'Другие' }).name;
-  const ICON_GRP = '<svg width="16" height="13" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="4" r="2.5"/><path d="M1 13c0-2.5 1.8-4 4-4s4 1.5 4 4"/><circle cx="13" cy="4" r="2.5"/><path d="M17 13c0-2.5-1.8-4-4-4"/></svg>';
-  const ICON_CHEV = '<svg class="obj-grp__chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const ICON_CHEV_S = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 5L7 9.5L11 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';   // шеврон списка юрлиц
   function teamGroups(items) {
     const by = new Map(DB.GROUPS.map(g => [g.name, []]));
     items.forEach(it => { const g = groupOf(it.unit); if (!by.has(g)) by.set(g, []); by.get(g).push(it); });
-    return [...by].filter(([, a]) => a.length).map(([name, a]) => `<div class="obj-grp">
-      <div class="vm-row vm-row--dept obj-grp__head" role="button" tabindex="0" aria-expanded="false">
-        <div class="vm-ava-dept obj-grp__ico">${ICON_GRP}</div>
-        <div class="vm-row-info"><div class="vm-row-name">${esc(name)}</div></div>
-        <span class="obj-grp__n">${a.length}</span>${ICON_CHEV}</div>
-      <div class="obj-grp__body" hidden>${a.sort((x, y) => x.order - y.order).map(x => x.html).join('')}</div></div>`).join('');
+    const groups = [...by].filter(([, a]) => a.length).map(([name, a]) => `<div class="le-acc obj-grp">
+      <button class="le-acc__row" type="button" aria-expanded="false">
+        <span class="le-acc__name">${esc(name)} <span class="obj-grp__n">${a.length}</span></span>
+        <span class="le-acc__chev">${ICON_CHEV_S}</span></button>
+      <div class="le-acc__body"><div class="le-acc__inner"><div class="obj-grp__body">${a.sort((x, y) => x.order - y.order).map(x => x.html).join('')}</div></div></div></div>`).join('');
+    return groups ? `<div class="le-acc-list">${groups}</div>` : '';
   }
   const staffOrder = pos => { const i = DB.STAFF.indexOf(pos); return i < 0 ? DB.STAFF.length : i; };
   const vacantUnit = pos => DB.STAFF_UNIT[pos] || DIR.name;
@@ -104,7 +104,7 @@
       <div class="vm-contact-label obj-hq__pin" title="Координаты">${ICON_PIN}</div><div class="vm-contact-val">${txt}</div>
       <div class="obj-hq__split" data-la="${la}" data-lo="${lo}">
         <a class="obj-hq__main" href="${cur.url(la, lo)}" target="_blank" rel="noopener" data-map="${cur.id}">${esc(cur.btn)}</a>
-        <button type="button" class="obj-hq__more" aria-haspopup="menu" aria-expanded="false" aria-label="Выбрать карты">${ICON_CHEV}</button>
+        <button type="button" class="obj-hq__more" aria-haspopup="menu" aria-expanded="false" aria-label="Выбрать карты"><span class="obj-hq__chev">${ICON_CHEV_S}</span></button>
         <div class="obj-hq__menu" role="menu" hidden>${MAPS.map(item).join('')}<div class="obj-hq__sep"></div>
           <button type="button" class="obj-hq__item" role="menuitem" tabindex="-1" data-hq-copy="${txt}">Копировать координаты</button></div>
       </div></div></div>`);
@@ -262,12 +262,9 @@
     inner.querySelectorAll('[data-else-dir]').forEach(el => el.addEventListener('click', () => {
       closeV2Modal(); window.OBJ_UI && window.OBJ_UI.openDirection(el.dataset.elseDir, el.dataset.elseObj);
     }));
-    inner.querySelectorAll('.obj-grp__head').forEach(h => {
-      const toggle = e => { e.stopPropagation(); const open = h.getAttribute('aria-expanded') !== 'true';
-        h.setAttribute('aria-expanded', open); h.nextElementSibling.hidden = !open; };
-      h.addEventListener('click', toggle);
-      h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(e); } });
-    });
+    inner.querySelectorAll('.obj-grp > .le-acc__row').forEach(b => b.addEventListener('click', e => {   // как у юрлиц
+      e.stopPropagation(); b.setAttribute('aria-expanded', b.closest('.le-acc').classList.toggle('open'));
+    }));
     inner.querySelectorAll('.obj-m-more-btn').forEach(b => b.addEventListener('click', e => {
       e.stopPropagation(); b.previousElementSibling.hidden = false; b.remove();
     }));
