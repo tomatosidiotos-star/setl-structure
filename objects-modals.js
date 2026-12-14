@@ -9,7 +9,8 @@
      очередей без повторов (разные должности на разных очередях — несколько строк в одной карточке).
      Списка всех РП/РПП/ДГП очередей в ЖК нет (встреча 09.12): это ответственные очередей, а не ЖК;
    — штаб строительства: координаты ЖК (из 1С), у очереди — те же. Кнопка «Открыть в Яндекс Картах» + стрелка
-     с выбором карт (Яндекс, 2ГИС, Google, Apple — только на устройствах Apple) и «Копировать координаты».
+     с выбором карт (Яндекс, 2ГИС, Google, Apple — только на устройствах Apple), «Открыть на телефоне» (QR-код
+     со ссылкой geo: — телефон сам предложит, в каких картах открыть) и «Копировать координаты».
      Выбранные карты запоминаются и становятся основной кнопкой;
    — команда (письмо 11.12): рабочие группы на языке строителей («Служба заказчика», «Технический заказчик»,
      «Контроль качества»…), каждая раскрывается по клику; в строке человека — должность и его подразделение.
@@ -96,6 +97,14 @@
   const mapApp = () => { let id; try { id = localStorage.getItem(MAP_KEY); } catch (e) { /* без хранилища — Яндекс */ }
     return MAPS.find(m => m.id === id) || MAPS[0]; };
   const ICON_PIN = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#7c7c7c" stroke-width="1.2"><path d="M7 13s4.5-4.1 4.5-7.5a4.5 4.5 0 0 0-9 0C2.5 8.9 7 13 7 13z"/><circle cx="7" cy="5.5" r="1.6"/></svg>';
+  // QR-код как SVG (генератор qrcodegen.js, глобальный QRGEN); поле — 2 модуля
+  function qrSvg(text) {
+    const q = QRGEN.QrCode.encodeText(text, QRGEN.Ecc.MEDIUM), n = q.size, pad = 2;
+    let d = '';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.getModule(x, y)) d += `M${x + pad} ${y + pad}h1v1h-1z`;
+    return `<svg viewBox="0 0 ${n + pad * 2} ${n + pad * 2}" shape-rendering="crispEdges" role="img" aria-label="QR-код с координатами штаба"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#141414"/></svg>`;
+  }
+  const ICON_BACK_S = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M9 3L4.5 7L9 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function hqSection(j) {
     if (!j.hq) return '';
     const [la, lo] = j.hq, txt = `${la.toFixed(5)}, ${lo.toFixed(5)}`, cur = mapApp();
@@ -106,7 +115,12 @@
         <a class="obj-hq__main" href="${cur.url(la, lo)}" target="_blank" rel="noopener" data-map="${cur.id}">${esc(cur.btn)}</a>
         <button type="button" class="obj-hq__more" aria-haspopup="menu" aria-expanded="false" aria-label="Выбрать карты"><span class="obj-hq__chev">${ICON_CHEV_S}</span></button>
         <div class="obj-hq__menu" role="menu" hidden>${MAPS.map(item).join('')}<div class="obj-hq__sep"></div>
+          ${window.QRGEN ? `<button type="button" class="obj-hq__item" role="menuitem" tabindex="-1" data-hq-qr>Открыть на телефоне</button>` : ''}
           <button type="button" class="obj-hq__item" role="menuitem" tabindex="-1" data-hq-copy="${txt}">Копировать координаты</button></div>
+        ${window.QRGEN ? `<div class="obj-hq__menu obj-hq__qr" hidden>
+          <button type="button" class="obj-hq__back">${ICON_BACK_S}Открыть на телефоне</button>
+          <div class="obj-hq__qr-img">${qrSvg(`geo:${la},${lo}?q=${la},${lo}`)}</div>
+          <div class="obj-hq__qr-cap">Наведите камеру телефона — он предложит, в каких картах открыть</div></div>` : ''}
       </div></div></div>`);
   }
   const rpNames = q => q.rp.length ? q.rp.map(id => P(id).name).join(', ') : 'РП не назначен';
@@ -277,10 +291,17 @@
   function bindHq(split) {
     const main = split.querySelector('.obj-hq__main'), more = split.querySelector('.obj-hq__more'), menu = split.querySelector('.obj-hq__menu');
     const items = [...menu.querySelectorAll('.obj-hq__item')], la = split.dataset.la, lo = split.dataset.lo;
+    const qr = split.querySelector('.obj-hq__qr'), back = qr && qr.querySelector('.obj-hq__back');
     const outside = e => { if (!split.contains(e.target)) close(); };
+    const isOpen = () => !menu.hidden || (qr && !qr.hidden);
     function open() { menu.hidden = false; more.setAttribute('aria-expanded', 'true'); items[0].focus(); document.addEventListener('click', outside, true); }
-    function close(focus) { menu.hidden = true; more.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', outside, true); if (focus) more.focus(); }
-    more.addEventListener('click', e => { e.stopPropagation(); menu.hidden ? open() : close(); });
+    function close(focus) { menu.hidden = true; if (qr) qr.hidden = true; more.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', outside, true); if (focus) more.focus(); }
+    more.addEventListener('click', e => { e.stopPropagation(); isOpen() ? close() : open(); });
+    // QR: на месте меню, «‹ Открыть на телефоне» возвращает к списку; Esc — закрыть
+    if (qr) {
+      back.addEventListener('click', e => { e.stopPropagation(); qr.hidden = true; menu.hidden = false; menu.querySelector('[data-hq-qr]').focus(); });
+      qr.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); } else if (e.key === 'Tab') close(); });
+    }
     menu.addEventListener('keydown', e => {
       const i = items.indexOf(document.activeElement);
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); }
@@ -289,6 +310,7 @@
     });
     items.forEach(it => it.addEventListener('click', e => {
       e.stopPropagation();
+      if ('hqQr' in it.dataset) { menu.hidden = true; qr.hidden = false; back.focus(); return; }
       if (it.dataset.hqCopy) {   // копирование: подтверждение в самом пункте, меню закрывается чуть позже
         e.preventDefault(); navigator.clipboard && navigator.clipboard.writeText(it.dataset.hqCopy);
         it.textContent = 'Скопировано'; it.classList.add('is-done');
