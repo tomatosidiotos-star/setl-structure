@@ -2,11 +2,15 @@
    «Объекты строительства» — модалки очереди, ЖК и сотрудника (дирекция №1, рыбная база objects-db.js).
    Открываются в окне модалок сайта (#v2-modal) и собраны из его же деталей: строка человека, разделы,
    «Место в структуре», шапка сотрудника и контакты. Порядок блоков — как у карточек оргструктуры:
-   — очередь: наименование → руководитель(и) проекта → руководитель подготовки проекта →
+   — очередь: наименование → штаб строительства → руководитель(и) проекта → руководитель подготовки проекта →
      начальник строительства (ДГП) → адм. помощники дирекции → место в структуре → команда;
-   — ЖК: наименование, застройщик → руководитель дирекции → основные ответственные (все РП, РПП, ДГП очередей)
-     → адм. помощники дирекции → очереди → место в структуре → команда всех очередей без повторов
-     (разные должности на разных очередях — несколько строк в одной карточке);
+   — ЖК: наименование, застройщик → штаб строительства → руководитель дирекции → ответственный за ЖК (если есть)
+     → адм. помощники дирекции → очереди и соцобъекты короткими ссылками → место в структуре → команда всех
+     очередей без повторов (разные должности на разных очередях — несколько строк в одной карточке).
+     Списка всех РП/РПП/ДГП очередей в ЖК нет (встреча 09.12): это ответственные очередей, а не ЖК;
+   — штаб строительства: координаты ЖК (из 1С), у очереди — те же. Кнопка «Открыть в Яндекс Картах» + стрелка
+     с выбором карт (Яндекс, 2ГИС, Google, Apple — только на устройствах Apple) и «Копировать координаты».
+     Выбранные карты запоминаются и становятся основной кнопкой;
    — команда (письмо 11.12): рабочие группы на языке строителей («Служба заказчика», «Технический заказчик»,
      «Контроль качества»…), каждая раскрывается по клику; в строке человека — должность и его подразделение.
      В команде и офисные (финансы, юристы). Незанятая должность штатки — «Не назначен» в своей группе.
@@ -81,6 +85,30 @@
   // адм. помощники дирекции — в модалках очереди и ЖК одни и те же
   const helpersSection = () => section(H1.assistants.length > 1 ? 'Адм. помощники' : 'Адм. помощник', H1.assistants.map(pid => personRow(pid)).join(''));
   const title = (t, sub) => `<div class="obj-m-head"><div class="obj-m-title">${esc(t)}</div>${sub ? `<div class="obj-m-sub">${esc(sub)}</div>` : ''}</div>`;
+  // штаб строительства: координаты, основная кнопка — последние выбранные карты, в меню — остальные и копирование
+  const MAPS = [
+    { id: 'yandex', menu: 'Яндекс Карты', btn: 'Открыть в Яндекс Картах', url: (la, lo) => `https://yandex.ru/maps/?pt=${lo},${la}&z=17&l=map` },
+    { id: '2gis', menu: '2ГИС', btn: 'Открыть в 2ГИС', url: (la, lo) => `https://2gis.ru/geo/${lo},${la}?m=${lo},${la}/17` },
+    { id: 'google', menu: 'Google Карты', btn: 'Открыть в Google Картах', url: (la, lo) => `https://www.google.com/maps/search/?api=1&query=${la},${lo}` },
+    { id: 'apple', menu: 'Apple Карты', btn: 'Открыть в Apple Картах', url: (la, lo) => `https://maps.apple.com/?ll=${la},${lo}&q=${encodeURIComponent('Штаб строительства')}`, apple: true },
+  ].filter(m => !m.apple || /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent));
+  const MAP_KEY = 'setl-map-app';
+  const mapApp = () => { let id; try { id = localStorage.getItem(MAP_KEY); } catch (e) { /* без хранилища — Яндекс */ }
+    return MAPS.find(m => m.id === id) || MAPS[0]; };
+  const ICON_PIN = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#7c7c7c" stroke-width="1.2"><path d="M7 13s4.5-4.1 4.5-7.5a4.5 4.5 0 0 0-9 0C2.5 8.9 7 13 7 13z"/><circle cx="7" cy="5.5" r="1.6"/></svg>';
+  function hqSection(j) {
+    if (!j.hq) return '';
+    const [la, lo] = j.hq, txt = `${la.toFixed(5)}, ${lo.toFixed(5)}`, cur = mapApp();
+    const item = m => `<a class="obj-hq__item" role="menuitem" tabindex="-1" href="${m.url(la, lo)}" target="_blank" rel="noopener" data-map="${m.id}">${esc(m.menu)}</a>`;
+    return section('Штаб строительства', `<div class="vm-contacts"><div class="vm-contact-row obj-hq">
+      <div class="vm-contact-label obj-hq__pin" title="Координаты">${ICON_PIN}</div><div class="vm-contact-val">${txt}</div>
+      <div class="obj-hq__split" data-la="${la}" data-lo="${lo}">
+        <a class="obj-hq__main" href="${cur.url(la, lo)}" target="_blank" rel="noopener" data-map="${cur.id}">${esc(cur.btn)}</a>
+        <button type="button" class="obj-hq__more" aria-haspopup="menu" aria-expanded="false" aria-label="Выбрать карты">${ICON_CHEV}</button>
+        <div class="obj-hq__menu" role="menu" hidden>${MAPS.map(item).join('')}<div class="obj-hq__sep"></div>
+          <button type="button" class="obj-hq__item" role="menuitem" tabindex="-1" data-hq-copy="${txt}">Копировать координаты</button></div>
+      </div></div></div>`);
+  }
   const rpNames = q => q.rp.length ? q.rp.map(id => P(id).name).join(', ') : 'РП не назначен';
   const allQ = () => Object.values(DB.queues);
 
@@ -111,6 +139,7 @@
       return personRow(pid, { also: o.length ? `<div class="vm-row-also">Также ведёт: ${qLinks(o)}</div>` : '' });
     }).join('') : vacantRow(['Руководитель проекта строительства']);
     let html = title(q.full);
+    html += hqSection(j);
     html += section(q.rp.length > 1 ? 'Руководители проекта' : 'Руководитель проекта', rpBody);
     html += section('Руководитель подготовки проекта', q.rpp ? personRow(q.rpp) : vacantRow(['Руководитель подготовки проекта']));
     html += section(ROLE.dgp, q.dgp ? personRow(q.dgp) : vacantRow([ROLE.dgp]));
@@ -130,20 +159,17 @@
   function openJk(jid) {
     const j = J(jid), qs = [...j.queues].sort(qOrder).map(Q);   // очереди по номерам, соцобъекты после
     let html = title(j.name, [j.dev, j.address].filter(Boolean).join(' · '));
+    html += hqSection(j);
     html += section('Руководитель дирекции', personRow(H1.head));
-    // основные ответственные ЖК — все, кто ответственен за его очереди; у каждого — какие очереди
-    const roleBlock = (key, one, many) => {
-      const by = new Map();
-      qs.forEach(q => [].concat(q[key] || []).forEach(pid => { if (!by.has(pid)) by.set(pid, []); by.get(pid).push(q.id); }));
-      if (!by.size) return '';
-      return section(by.size > 1 ? many : one, [...by].map(([pid, ids]) => personRow(pid, { also: `<div class="vm-row-also">${ids.length === qs.length ? 'Все очереди' : qLinks(ids)}</div>` })).join(''));
-    };
-    html += roleBlock('rp', 'Руководитель проекта', 'Руководители проекта');
-    html += roleBlock('rpp', 'Руководитель подготовки проекта', 'Руководители подготовки проекта');
-    html += roleBlock('dgp', ROLE.dgp, 'Начальники строительства (ДГП)');
+    html += section('Ответственный за ЖК', j.head ? personRow(j.head) : '');
     html += helpersSection();
+    // очереди и соцобъекты — короткими ссылками, всё видно сразу; ответственные — внутри очереди
+    // одинаковые короткие имена (два «ДОО на 220 мест») различаем по уточнению в скобках из полного наименования
+    const label = q => qs.filter(x => x.short === q.short).length > 1 && /\(([^)]+)\)$/.test(q.full) ? `${q.short}, ${q.full.match(/\(([^)]+)\)$/)[1]}` : q.short;
+    const links = list => list.map(q => `<span class="vm-row-also-link" data-q="${q.id}">${esc(label(q))}</span>`).join(', ');
+    const qLine = (label, list) => list.length ? `<div class="obj-qlinks__row"><span class="obj-qlinks__label">${label}</span><span>${links(list)}</span></div>` : '';
     html += section('Очереди и соцобъекты', qs.length
-      ? qs.map(q => objRow(`data-q="${q.id}"`, q.short, q.rp.length ? `${esc(rpNames(q))} • руководитель проекта` : 'РП не назначен')).join('')
+      ? `<div class="obj-qlinks">${qLine('Очереди', qs.filter(q => !q.social))}${qLine('Соцобъекты', qs.filter(q => q.social))}</div>`
       : '<div class="vm-no-manager">Очередей пока нет</div>');
     html += section('Место в структуре', wizard([
       { label: DIR.name, sub: P(H1.head).fullName, attrs: 'data-dir' },
@@ -248,6 +274,36 @@
     inner.querySelectorAll('.vm-contact-copy').forEach(b => b.addEventListener('click', e => {
       e.stopPropagation(); navigator.clipboard && navigator.clipboard.writeText(b.dataset.copy);
     }));
+    inner.querySelectorAll('.obj-hq__split').forEach(bindHq);
+  }
+  // кнопка карт: стрелка открывает меню (Esc, клик мимо — закрыть; стрелки — по пунктам); выбор карт запоминается
+  function bindHq(split) {
+    const main = split.querySelector('.obj-hq__main'), more = split.querySelector('.obj-hq__more'), menu = split.querySelector('.obj-hq__menu');
+    const items = [...menu.querySelectorAll('.obj-hq__item')], la = split.dataset.la, lo = split.dataset.lo;
+    const outside = e => { if (!split.contains(e.target)) close(); };
+    function open() { menu.hidden = false; more.setAttribute('aria-expanded', 'true'); items[0].focus(); document.addEventListener('click', outside, true); }
+    function close(focus) { menu.hidden = true; more.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', outside, true); if (focus) more.focus(); }
+    more.addEventListener('click', e => { e.stopPropagation(); menu.hidden ? open() : close(); });
+    menu.addEventListener('keydown', e => {
+      const i = items.indexOf(document.activeElement);
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
+      else if (e.key === 'Tab') close();
+    });
+    items.forEach(it => it.addEventListener('click', e => {
+      e.stopPropagation();
+      if (it.dataset.hqCopy) {   // копирование: подтверждение в самом пункте, меню закрывается чуть позже
+        e.preventDefault(); navigator.clipboard && navigator.clipboard.writeText(it.dataset.hqCopy);
+        it.textContent = 'Скопировано'; it.classList.add('is-done');
+        setTimeout(() => { close(true); it.textContent = 'Копировать координаты'; it.classList.remove('is-done'); }, 900);
+        return;
+      }
+      const m = MAPS.find(x => x.id === it.dataset.map);   // ссылка открывается сама; основной кнопкой становятся эти карты
+      try { localStorage.setItem(MAP_KEY, m.id); } catch (err) { /* без хранилища — не запоминаем */ }
+      main.href = m.url(la, lo); main.dataset.map = m.id; main.textContent = m.btn;
+      close();
+    }));
+    main.addEventListener('click', e => e.stopPropagation());
   }
   // крошки: сайт навешивает свои переходы (для своих типов ничего не делает) — добавляем наши
   function bindCrumbs(crumbs) {

@@ -80,7 +80,9 @@
   };
 
   const jks = {}, queues = {};
-  const jk = (id, name, dev, address) => { jks[id] = { id, dir: 'obj-d1', name, dev, address, queues: [] }; };
+  // ЖК: head — ответственный за ЖК (если назначен, бывает не у всех); hq — координаты штаба строительства [широта, долгота]:
+  // придут из 1С на объект, все очереди ЖК берут их отсюда. Для показа — координаты настоящих мест Петербурга.
+  const jk = (id, name, dev, address, { head = null, hq = null } = {}) => { jks[id] = { id, dir: 'obj-d1', name, dev, address, head, hq, queues: [] }; };
   // очередь: short — для плашки, full — полное наименование (как в Айконе); team — кто на каких должностях штатки
   const q = (jkId, short, full, rp, rpp, dgp, team = {}) => {
     const id = 'oq-' + jkId + '-' + short.replace(/[^0-9a-zа-яё]+/gi, '').toLowerCase() + '-' + (Object.keys(queues).length + 1);
@@ -92,7 +94,7 @@
     jks[jkId].queues.push(id);
   };
 
-  jk('ojk-stars', 'ЖК «Город звёзд»', 'ООО «СЗ «Звёздный»', 'Новосаратовка');
+  jk('ojk-stars', 'ЖК «Город звёзд»', 'ООО «СЗ «Звёздный»', 'Новосаратовка', { head: 'ob-vershinin', hq: [59.94130, 30.30830] });   // штаб — пример: Дворцовый мост
   const GZ = (s) => `Новосаратовка ЖК «Город звёзд» ${s}`;
   const T = (lead, eng1, eng2, pto) => ({ 'Ведущий инженер по строительству': lead, 'Инженер по строительству#1': eng1, 'Инженер по строительству#2': eng2, 'Инженер ПТО': pto });
   q('ojk-stars', 'оч. 3', GZ('3 оч.'), ['ob-ryabinin'], 'ob-gromova', 'ob-shirokov', T('ob-zubov', 'ob-lavrov', null, 'ob-tikhonova'));
@@ -110,7 +112,7 @@
   q('ojk-stars', 'ДОО на 220 мест', GZ('ДОО на 220 мест (корп. 1)'), ['ob-tarasenko'], 'ob-sedov', 'ob-osipov', T('ob-krylov', null, null, 'ob-belova'));
   q('ojk-stars', 'ДОО на 220 мест', GZ('ДОО на 220 мест (корп. 2)'), ['ob-tarasenko'], 'ob-sedov', 'ob-osipov', T('ob-krylov', null, null, 'ob-belova'));
 
-  jk('ojk-bionika', 'ЖК «Бионика»', 'ООО «СЗ «Развитие»', 'Заповедная улица, уч. 6');
+  jk('ojk-bionika', 'ЖК «Бионика»', 'ООО «СЗ «Развитие»', 'Заповедная улица, уч. 6', { hq: [59.98722, 30.17722] });   // штаб — пример: Лахта-центр; ответственного за ЖК нет
   const BI = (s) => `Заповедная ул., уч. 6, ЖК «Бионика» ${s}`;
   // оч. 1 и 2 ведут двое РП — пример карточки с двумя руководителями проекта
   q('ojk-bionika', 'оч. 1', BI('1 оч.'), ['ob-tarasenko', 'ob-loginov'], 'ob-gromova', 'ob-shirokov', T('ob-krylov', 'ob-kovalev', null, 'ob-belova'));

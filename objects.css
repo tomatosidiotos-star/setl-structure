@@ -234,3 +234,40 @@
 /* «Закрепление за объектами» в карточке сотрудника: строка ЖК с очередями — иконка у верха, очереди с воздухом */
 #vm-inner .vm-row--dept:has(.vm-row-also-link) { align-items: flex-start; }
 #vm-inner .vm-row--dept:has(.vm-row-also-link) .obj-m-line { margin-top: 2px; }
+
+/* ---------- Штаб строительства в модалках очереди и ЖК: координаты + кнопка карт с меню ---------- */
+.vm-contacts:has(.obj-hq) { overflow: visible; }   /* меню выходит за рамку блока */
+.obj-hq { flex-wrap: wrap; row-gap: 8px; padding-top: 8px; padding-bottom: 8px; }
+.obj-hq .vm-contact-val { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.obj-hq .obj-hq__pin { width: auto; }   /* только значок: подпись «Координаты» дублирует заголовок раздела, а кнопке нужно место */
+.obj-hq__split { position: relative; display: inline-flex; flex-shrink: 0; margin-left: auto; }
+.obj-hq__main, .obj-hq__more {
+  display: inline-flex; align-items: center; height: 32px; border: none; cursor: pointer;
+  background: #f0f5fe; color: #3c83f6; font-family: var(--f-body); font-size: 14px; text-decoration: none;
+  transition: background .15s, color .15s;
+}
+.obj-hq__main { padding: 0 12px 0 14px; border-radius: 8px 0 0 8px; white-space: nowrap; }
+.obj-hq__more { width: 32px; justify-content: center; border-radius: 0 8px 8px 0; border-left: 1px solid #d6e4fd; padding: 0; }
+.obj-hq__more .obj-grp__chev { color: currentColor; }
+.obj-hq__more[aria-expanded="true"] .obj-grp__chev { transform: rotate(180deg); }
+.obj-hq__main:hover, .obj-hq__more:hover, .obj-hq__more[aria-expanded="true"] { background: #e1ebfd; color: #1a68e8; }
+.obj-hq__main:focus-visible, .obj-hq__more:focus-visible { outline: 3px solid rgba(60,131,246,.3); outline-offset: 0; position: relative; }
+.obj-hq__menu {
+  position: absolute; z-index: 5; top: calc(100% + 4px); right: 0; min-width: 100%; padding: 4px;
+  background: #fff; border: 1px solid #ebebeb; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12);
+  display: flex; flex-direction: column;
+}
+.obj-hq__menu[hidden] { display: none; }
+.obj-hq__item {
+  display: block; width: 100%; padding: 8px 12px; border: none; border-radius: 6px; background: none; cursor: pointer;
+  text-align: left; white-space: nowrap; font-family: var(--f-body); font-size: 14px; color: var(--black); text-decoration: none;
+}
+.obj-hq__item:hover, .obj-hq__item:focus-visible { background: #f5f5f5; outline: none; }
+.obj-hq__item.is-done { color: #2e9e5b; }
+.obj-hq__sep { height: 1px; margin: 4px 8px; background: #ebebeb; }
+
+/* «Очереди и соцобъекты» в модалке ЖК — короткими ссылками */
+.obj-qlinks { display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.5; color: var(--black); }
+.obj-qlinks__row { display: flex; gap: 12px; }
+.obj-qlinks__label { width: 96px; flex-shrink: 0; color: #7c7c7c; }
+.obj-qlinks .vm-row-also-link { white-space: nowrap; }
