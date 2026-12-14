@@ -423,8 +423,9 @@
   const norm = t => (t || '').replace(/\s+/g, ' ').trim();
   const dirByName = name => DIRS.find(d => d.name === norm(name));
   const ORG_BLOCK = { id: 'constructionFull', name: 'Тестовый блок' };
-  // стрелка — та же, что у плашки-ссылки сайта; цвет силуэтов и стрелки при наведении не меняется
-  const ARROW = '<img class="dept-link__arrow" src="Icons/link-card/arrow-right-up.svg" width="13" height="13" alt="">';
+  // цвета разделов: упр. структура (офис) — голубая, структура объектов (город) — зелёная.
+  // Силуэт и стрелка окрашены в цвет того раздела, куда ведут; при наведении не меняются
+  const ARROW = c => `<img class="dept-link__arrow" src="Icons/link-card/arrow-right-up${c === 'green' ? '-green' : ''}.svg" width="13" height="13" alt="">`;
   // в упр. структуре: сайт рисует плашку-ссылку (decorateLinkDept) — у дирекций с деревом объектов меняем её
   const origDecorate = decorateLinkDept;
   decorateLinkDept = function (deptEl) {   // eslint-disable-line no-global-assign
@@ -436,7 +437,7 @@
     const go = document.createElement('button');
     go.type = 'button'; go.className = 'dept-link__head obj-dlink__go';
     go.title = 'Структура объектов'; go.setAttribute('aria-label', 'Структура объектов: ' + d.name);
-    go.innerHTML = `<span class="dept-link__city"><img src="Icons/link-card/skyline.svg" alt=""></span>${ARROW}`;
+    go.innerHTML = `<span class="dept-link__city"><img src="Icons/link-card/skyline-green.svg" alt=""></span>${ARROW('green')}`;
     go.addEventListener('click', e => { e.stopPropagation(); openDirection(d); });
     head.replaceWith(go);
   };
@@ -452,9 +453,9 @@
       const plate = [...document.querySelectorAll('#canvas-inner .card-v2-multi__dept:not(.obj-plate)')].find(p => norm(p.textContent) === data.blockName);
       if (plate && !plate.querySelector('.obj-dlink__back')) {
         plate.classList.add('obj-dlink-top');
-        // строка над названием — пара к городу на плашке упр. структуры: развёртка офиса (зелёная) + та же стрелка
+        // строка над названием — пара к городу на плашке упр. структуры: развёртка офиса (голубая) + голубая стрелка
         plate.insertAdjacentHTML('afterbegin', `<button type="button" class="obj-dlink__back" title="Открыть в управленческой структуре" aria-label="Управленческая структура: ${data.blockName}">
-          <span class="dept-link__city obj-dlink__office"><img src="Icons/link-card/office.svg" alt=""></span>${ARROW}</button>`);
+          <span class="dept-link__city obj-dlink__office"><img src="Icons/link-card/office.svg" alt=""></span>${ARROW('blue')}</button>`);
         plate.querySelector('.obj-dlink__back').addEventListener('click', e => { e.stopPropagation(); openInOrg(data.blockName); });
       }
     }

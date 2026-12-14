@@ -278,14 +278,37 @@
 .obj-qlinks .vm-row-also-link { white-space: nowrap; }
 
 /* ---------- Переход упр. структура ⇄ структура объектов (objects.js, п. 12) ---------- */
-/* упр. структура: плашка дирекции — обычная серая (без голубой рамки), сверху кнопка «город + стрелка» */
+/* Цвета разделов: упр. структура — голубая (как сайт), структура объектов — зелёная.
+   Кнопка перехода окрашена в цвет раздела, куда ведёт: город — зелёный, офис — голубой.
+   Наведение на кнопку красит плашку в цвет раздела назначения, на остальную плашку — в цвет своего раздела. */
+:root { --obj-green: #27A85F; --obj-green-bg: #DDF3E4; }
+/* структура объектов: наведение на плашки и имена — зелёное */
+#view-tree.is-objects .card-v2-multi__dept:hover { background: var(--obj-green-bg); }
+#view-tree.is-objects .card-v2-mh__body:hover .card-v2__name,
+#view-tree.is-objects .card-v2-mh__body:hover .card-v2__role { color: var(--obj-green); }
+.theme-frost #view-tree.is-objects .card-v2-multi__dept:hover {
+  background: linear-gradient(175deg, rgba(212, 243, 223, .9) 0%, rgba(184, 230, 200, .8) 100%) !important;
+}
+.theme-digital #view-tree.is-objects .card-v2-multi__dept:hover {
+  background: linear-gradient(175deg, #D6F3E0, #BEE8CD);
+  box-shadow: inset 0 0 12px rgba(255, 255, 255, .8), inset 0 0 0 1.2px rgba(255, 255, 255, .9), 0 8px 18px -8px rgba(40, 150, 90, .35);
+}
+/* упр. структура: плашка дирекции — серая (без рамки), сверху зелёный город + зелёная стрелка → объекты */
 .card-v2-multi__dept--link.obj-dlink { box-shadow: none; }
 .card-v2-multi__dept--link.obj-dlink:hover { background: #e0ebfe; }
+html .card-v2-multi__dept--link.obj-dlink:has(.obj-dlink__go:hover) { background: var(--obj-green-bg) !important; }
+/* дерево объектов: наведение на офис — плашка голубая (ведёт в упр. структуру) */
+html #view-tree.is-objects .card-v2-multi__dept.obj-dlink-top:has(.obj-dlink__back:hover) { background: #e0ebfe !important; }
+/* «Мульт» и «Цифра» — те же цвета, но градиентом, как их обычные плашки */
+html.theme-frost .card-v2-multi__dept--link.obj-dlink:has(.obj-dlink__go:hover) { background: linear-gradient(175deg, rgba(212, 243, 223, .9) 0%, rgba(184, 230, 200, .8) 100%) !important; }
+html.theme-digital .card-v2-multi__dept--link.obj-dlink:has(.obj-dlink__go:hover) { background: linear-gradient(175deg, #D6F3E0, #BEE8CD) !important; }
+html.theme-frost #view-tree.is-objects .card-v2-multi__dept.obj-dlink-top:has(.obj-dlink__back:hover) { background: linear-gradient(175deg, rgba(208, 230, 255, .9) 0%, rgba(186, 216, 252, .8) 100%) !important; }
+html.theme-digital #view-tree.is-objects .card-v2-multi__dept.obj-dlink-top:has(.obj-dlink__back:hover) { background: linear-gradient(175deg, #D4E4FD, #BDD3FA) !important; }
 .obj-dlink__go, .obj-dlink__back {
   display: flex; align-items: flex-start; justify-content: space-between; width: 100%; height: 18px; flex-shrink: 0;
   margin: 0; padding: 0; border: none; background: none; cursor: pointer; border-radius: 8px 8px 0 0;
 }
 .obj-dlink__go:focus-visible, .obj-dlink__back:focus-visible { outline: 2px solid rgba(60,131,246,.5); outline-offset: 2px; }
-/* дерево объектов: на плашке дирекции вверху — развёртка офиса (пастельно-зелёная) + стрелка → упр. структура */
+/* дерево объектов: на плашке дирекции вверху — развёртка офиса (голубая) + голубая стрелка → упр. структура */
 .card-v2-multi__dept.obj-dlink-top { flex-direction: column; align-items: stretch; justify-content: center; gap: 6px; }
 .obj-dlink__office img { left: 0; top: 0; width: 125px; height: 18px; }
