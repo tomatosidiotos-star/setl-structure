@@ -406,12 +406,90 @@
     // основной сайт: дерево объектов по ссылке открываем здесь — основной скрипт его пропустил (данных тогда ещё не было).
     // На frost.html и digital.html это делает скрипт темы, он подключён после этого файла
     else if (HERE === 'index.html' && /^#tree\/[^/]+\/obj-/.test(location.hash)) restoreFromHash();
+    // «Тестовый блок» по ссылке сайт рисует до наших доработок (люди базы объектов, плашки-переходы) — перерисовываем
+    else if (/^#tree\/[^/]+\/constructionFull\//.test(location.hash)) restoreFromHash();
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   // пришли с основного сайта по клику на объект (?obj=…) — когда дерево откроется, ставим объект в центр
   const want = new URLSearchParams(location.search).get('obj');
   // для модалок объектов (objects-modals.js): переход к объекту другой дирекции и к странице объектов
   window.OBJ_UI = { openDirection: (dirId, name) => { const d = DIRS.find(x => x.id === dirId); if (d) openDirection(d, name); }, openObjectsPage, DIRS };
+  /* ---------- Переход между упр. структурой и структурой объектов (встреча 09.12, п. 12) ----------
+     Как у заказчика на живом портале: плашка дирекции в упр. структуре — обычная серая; сверху на ней город
+     со стрелкой в кружке — отдельная кнопка «Структура объектов». Клик по городу со стрелкой — дерево объектов
+     дирекции, по остальной плашке — модалка подразделения, как раньше. Обратно — такая же кнопка
+     «Упр. структура» на плашке дирекции вверху дерева объектов: ведёт в «Тестовый блок», дирекция — в центре
+     и подсвечена. Пример — дирекции №1 и №2 в «Тестовом блоке» (карточка Ершова). */
+  const norm = t => (t || '').replace(/\s+/g, ' ').trim();
+  const dirByName = name => DIRS.find(d => d.name === norm(name));
+  const ORG_BLOCK = { id: 'constructionFull', name: 'Тестовый блок' };
+  const ICON_GO = '<svg viewBox="0 0 13 13" aria-hidden="true"><path d="M4 9 9 4M5 4h4v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const ICON_ORG = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><rect x="5.5" y="1.5" width="5" height="4" rx="1"/><rect x="1" y="10.5" width="5" height="4" rx="1"/><rect x="10" y="10.5" width="5" height="4" rx="1"/><path d="M8 5.5v2.5M3.5 10.5V8h9v2.5"/></svg>';
+  // в упр. структуре: сайт рисует плашку-ссылку (decorateLinkDept) — у дирекций с деревом объектов меняем её
+  const origDecorate = decorateLinkDept;
+  decorateLinkDept = function (deptEl) {   // eslint-disable-line no-global-assign
+    const d = dirByName(deptEl.textContent);
+    origDecorate.apply(this, arguments);
+    if (!d) return;
+    deptEl.classList.add('obj-dlink');
+    const head = deptEl.querySelector('.dept-link__head');
+    const go = document.createElement('button');
+    go.type = 'button'; go.className = 'dept-link__head obj-dlink__go';
+    go.title = 'Структура объектов'; go.setAttribute('aria-label', 'Структура объектов: ' + d.name);
+    go.innerHTML = `<span class="dept-link__city"><img src="Icons/link-card/skyline.svg" alt=""></span><span class="obj-dlink__arrow">${ICON_GO}</span>`;
+    go.addEventListener('click', e => { e.stopPropagation(); openDirection(d); });
+    head.replaceWith(go);
+  };
+  // на дереве объектов: кнопка «Упр. структура» на плашке дирекции (если дирекция есть в «Тестовом блоке»)
+  const inOrgBlock = name => {   // есть ли подразделение с таким названием в «Тестовом блоке» (обход карточек и вложенных)
+    const walk = list => (list || []).some(n => (n.dept && norm(n.dept.name) === name) || walk(n.nested) || walk(n.children));
+    return walk((ORG_DATA.trees[ORG_BLOCK.id] || {}).persons);
+  };
+  const origBuildBack = buildTreeV2;
+  buildTreeV2 = function (data) {   // eslint-disable-line no-global-assign
+    const r = origBuildBack.apply(this, arguments);
+    if (data && data.objects && inOrgBlock(data.blockName)) {
+      const plate = [...document.querySelectorAll('#canvas-inner .card-v2-multi__dept:not(.obj-plate)')].find(p => norm(p.textContent) === data.blockName);
+      if (plate && !plate.querySelector('.obj-dlink__back')) {
+        plate.classList.add('obj-dlink-top');
+        // строка над названием — как город со стрелкой на плашке упр. структуры: слева что откроется, справа стрелка
+        plate.insertAdjacentHTML('afterbegin', `<button type="button" class="obj-dlink__back" title="Открыть в управленческой структуре">
+          <span class="obj-dlink__org">${ICON_ORG}Упр. структура</span><span class="obj-dlink__arrow">${ICON_GO}</span></button>`);
+        plate.querySelector('.obj-dlink__back').addEventListener('click', e => { e.stopPropagation(); openInOrg(data.blockName); });
+      }
+    }
+    return r;
+  };
+  function openInOrg(name) {
+    if (HERE !== 'index.html') {   // упр. структура — на основном сайте
+      location.href = 'index.html?dept=' + encodeURIComponent(name) + '#tree/' + CO + '/' + ORG_BLOCK.id + '/' + encodeURIComponent(ORG_BLOCK.name);
+      return;
+    }
+    openTree(CO, ORG_BLOCK.id, ORG_BLOCK.name);
+    setTimeout(() => focusDept(name), 250);
+  }
+  // дирекция в упр. структуре: плашка и карточка руководителя подсвечены, карточка — в центре холста
+  function focusDept(name) {
+    const find = () => [...document.querySelectorAll('#canvas-inner .card-v2-multi__dept')].find(p => norm((p.querySelector('.card-v2-multi__dept-text') || p).textContent) === name);
+    let plate = find();
+    if (!plate) {   // дирекция в свёрнутой ветке («+7» у Ершова) — разворачиваем до её карточки, как поиск сайта
+      let pid = null;
+      (function walk(list) { (list || []).forEach(n => { if (!pid && n.dept && norm(n.dept.name) === name) pid = n.id; walk(n.nested); walk(n.children); }); })((ORG_DATA.trees[ORG_BLOCK.id] || {}).persons);
+      if (pid && v2UnfoldTo(pid)) { buildTreeV2(V2_BLOCK_DATA); plate = find(); }
+    }
+    if (!plate) return;
+    clearHighlight();
+    const box = plate.closest('.card-v3__sub') || plate.closest('.card-v2-multi') || plate;
+    plate.classList.add('hl'); box.querySelectorAll('.card-v2').forEach(c => c.classList.add('hl'));
+    if (canvas.scale < 1) { canvas.scale = 1; applyTransform(); if (typeof syncZoomSlider === 'function') syncZoomSlider(); }   // крупно, чтобы читалось
+    const w = document.getElementById('canvas-wrapper').getBoundingClientRect(), r = box.getBoundingClientRect();
+    canvas.x += Math.round(w.left + w.width / 2 - (r.left + r.width / 2));
+    canvas.y += Math.round(w.top + w.height / 2 - (r.top + r.height / 2));
+    applyTransform();
+  }
+  const wantDept = new URLSearchParams(location.search).get('dept');
+  if (wantDept) window.addEventListener('load', () => setTimeout(() => { focusDept(wantDept); history.replaceState(null, '', location.pathname + location.hash); }, 400));
+
   // после фокуса ?obj= из адреса убираем — иначе он «прилипал» к следующим деревьям и к перезагрузке
   if (want) window.addEventListener('load', () => setTimeout(() => { focusObject(want); history.replaceState(null, '', location.pathname + location.hash); }, 400));
 })();
