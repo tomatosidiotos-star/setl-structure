@@ -85,7 +85,14 @@
         obj('Корпус 1', 'Миронова А.П.', 'Начальник участка'),
         obj('Корпус 2', 'Фомин Д.Д.', 'Начальник участка'),
       ]),
-      obj('ЖК «Невский берег»', 'Данилова Е.С.', 'Руководитель проекта'),
+      // настоящий объект Setl Group из открытых источников (п. 14 встречи 09.12 — потестить поиск); люди — рыба.
+      // Стрельна: 2-я очередь сдана в 2025, 4-я (3 корпуса, 1040 квартир) завершена в июле 2026 — fontanka.ru
+      Object.assign(obj('ЖК «Дворцовый фасад»', 'Данилова Е.С.', 'Руководитель проекта', [
+        obj('1 очередь', 'Котов А.Р.', 'Начальник участка'),
+        obj('2 очередь', 'Котов А.Р.', 'Начальник участка'),
+        obj('3 очередь', 'Белова Н.Г.', 'Начальник участка'),
+        obj('4 очередь', 'Белова Н.Г.', 'Начальник участка'),
+      ], 'ЖК «Дворцовый фасад», Стрельна — настоящий объект Setl Group из открытых источников (люди — рыба). 4-я очередь — 3 корпуса на 1040 квартир, завершена в июле 2026.'), { addr: 'Стрельна' }),
       obj('Паркинг на Комендантском', 'Тарасов Н.М.', 'Руководитель проекта'),
     ] },
     { id: 'obj-d3', name: 'Дирекция по строительству №3', head: P('Шилов К.Р.', 'Директор по строительству'), objects: [
@@ -196,15 +203,40 @@
     if (!objectName) return;
     setTimeout(() => focusObject(objectName), 250);   // после отрисовки и «одевания» карточек
   }
-  function focusObject(name) {
-    const plate = [...document.querySelectorAll('#canvas-inner .card-v2-multi__dept')].find(p => (p.querySelector('.card-v2-multi__dept-text') || p).textContent.trim() === name);
-    if (!plate) return;
-    const node = plate.closest('.tree-node'), wrap = document.getElementById('canvas-wrapper').getBoundingClientRect();
-    canvas.scale = 1;
-    canvas.x = wrap.width / 2 - (node.offsetLeft + node.offsetWidth / 2);
-    canvas.y = wrap.height / 2 - (node.offsetTop + node.offsetHeight / 2);
-    applyTransform();
-    plate.classList.remove('obj-found'); void plate.offsetWidth; plate.classList.add('obj-found');
+  // цель — название плашки, или из поиска (п. 14): 'q:<очередь>', 'jk:<ЖК>', 'p:<человек>' — тогда ещё и модалка
+  function focusObject(target) {
+    const plates = () => [...document.querySelectorAll('#canvas-inner .card-v2-multi__dept')];
+    const byName = n => plates().find(p => (p.querySelector('.card-v2-multi__dept-text') || p).textContent.trim() === n);
+    const unfold = id => { if (id && typeof v2UnfoldTo === 'function' && v2UnfoldTo(id)) buildTreeV2(V2_BLOCK_DATA); };   // спрятана в свёрнутой ветке
+    const m = /^(q|jk|p):(.+)$/.exec(target || ''), M = window.OBJ_MODALS;
+    let plate = null, modal = null;
+    if (m && m[1] === 'q') {
+      const find = () => document.querySelector(`#canvas-inner .obj-plate[data-q="${CSS.escape(m[2])}"]`);
+      if (!find()) unfold(([...META].find(([, v]) => v.qids && v.qids.includes(m[2])) || [])[0]);
+      plate = find(); modal = M && (() => M.openQueue(m[2]));
+    } else if (m && m[1] === 'jk') {
+      const J = window.OBJ_DB.jks[m[2]];
+      plate = J && byName(J.name); modal = M && (() => M.openJk(m[2]));
+    } else if (m && m[1] === 'p') {
+      modal = M && (() => M.openPerson(m[2]));
+    } else {
+      if (!byName(target)) {   // объект в свёрнутой ветке — раскрываем до него
+        const walk = list => { for (const n of list || []) { if (n.dept && n.dept.name === target) return n.id; const r = walk(n.children) || walk(n.nested); if (r) return r; } };
+        unfold(V2_BLOCK_DATA && walk(V2_BLOCK_DATA.persons));
+      }
+      plate = byName(target);
+    }
+    if (plate) {
+      const node = plate.closest('.tree-node'), wrap = document.getElementById('canvas-wrapper').getBoundingClientRect();
+      const side = modal ? Math.min(500, wrap.width / 2) : 0;   // справа откроется модалка — объект в центре оставшегося места
+      canvas.scale = 1;
+      if (typeof syncZoomSlider === 'function') syncZoomSlider();
+      canvas.x = (wrap.width - side) / 2 - (node.offsetLeft + node.offsetWidth / 2);
+      canvas.y = wrap.height / 2 - (node.offsetTop + node.offsetHeight / 2);
+      applyTransform();
+      plate.classList.remove('obj-found'); void plate.offsetWidth; plate.classList.add('obj-found');
+    }
+    if (modal) modal();
   }
 
   /* ---------- Версии раздела на выбор: список в боковой заглушке ---------- */
@@ -413,7 +445,7 @@
   // пришли с основного сайта по клику на объект (?obj=…) — когда дерево откроется, ставим объект в центр
   const want = new URLSearchParams(location.search).get('obj');
   // для модалок объектов (objects-modals.js): переход к объекту другой дирекции и к странице объектов
-  window.OBJ_UI = { openDirection: (dirId, name) => { const d = DIRS.find(x => x.id === dirId); if (d) openDirection(d, name); }, openObjectsPage, DIRS };
+  window.OBJ_UI = { openDirection: (dirId, name) => { const d = DIRS.find(x => x.id === dirId); if (d) openDirection(d, name); }, openObjectsPage, DIRS, focus: focusObject };
   /* ---------- Переход между упр. структурой и структурой объектов (встреча 09.12, п. 12) ----------
      Как у заказчика на живом портале: плашка дирекции в упр. структуре — обычная серая; сверху на ней город
      со стрелкой в кружке — отдельная кнопка «Структура объектов». Клик по городу со стрелкой — дерево объектов
