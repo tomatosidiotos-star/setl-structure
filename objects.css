@@ -289,9 +289,11 @@
 #view-tree.is-objects .fold-btn { border-color: #C3EAD0; box-shadow: 0 2px 8px rgba(30, 150, 80, .18); }
 #view-tree.is-objects .fold-btn:hover { background: var(--obj-green-bg); }
 /* «Мульт»: стеклянные плашки, домики, тени карточек и подсветка пути — зелёные */
+/* фон светлее, плашки чуть насыщеннее — иначе фон и плашки одной светлоты и сливаются (вариант C, 14.12) */
+.theme-frost #view-tree.is-objects { --canvas-bg: #F4FBF6; --canvas-dot: #BFE3CB; }
 .theme-frost #view-tree.is-objects .card-v2-multi__dept {
-  background: linear-gradient(175deg, rgba(222, 245, 230, .8) 0%, rgba(196, 234, 210, .64) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -2px 0 rgba(130, 200, 155, .5); color: #1B4A31;
+  background: linear-gradient(175deg, rgba(212, 241, 222, .9) 0%, rgba(184, 229, 201, .78) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -2px 0 rgba(120, 195, 150, .55); color: #164A2E;
 }
 .theme-frost #view-tree.is-objects [stroke="#5B8FDB"] { stroke: #4FAE74; }
 .theme-frost #view-tree.is-objects [fill="#5B8FDB"] { fill: #4FAE74; }
@@ -329,7 +331,7 @@
 #view-tree.is-objects .card-v2-mh__body:hover .card-v2__name,
 #view-tree.is-objects .card-v2-mh__body:hover .card-v2__role { color: var(--obj-green); }
 .theme-frost #view-tree.is-objects .card-v2-multi__dept:hover {
-  background: linear-gradient(175deg, rgba(212, 243, 223, .9) 0%, rgba(184, 230, 200, .8) 100%) !important;
+  background: linear-gradient(175deg, rgba(196, 236, 210, .95) 0%, rgba(164, 218, 184, .88) 100%) !important;   /* на тон гуще обычной */
 }
 .theme-digital #view-tree.is-objects .card-v2-multi__dept:hover {
   background: linear-gradient(175deg, #D6F3E0, #BEE8CD);
