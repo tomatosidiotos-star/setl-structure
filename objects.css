@@ -119,8 +119,7 @@
 /* ---------- «Текущая» (основной сайт, index.html): карточка объекта как в макете ----------
    Белая карточка с отступом 4px, сверху серая плашка объекта (76px), снизу ответственный: круглая аватарка 32px,
    ФИО и должность в 2 строки. Итог 178×129. */
-/* полотно — серое, как в макете: светлый фон, серые точки и линии */
-.obj-grey #view-tree.is-objects { --canvas-bg: #FAFAFA; --canvas-dot: #D6D6D6; --canvas-line: #C2C2C2; }
+/* полотно — зелёное, как всё дерево объектов (переменные — в блоке «Цвета разделов» ниже) */
 .obj-grey #view-tree.is-objects .card-v2-multi {
   filter: drop-shadow(0 2px 14px rgba(0, 0, 0, .07));
   background: #fff; border-radius: 20px; padding: 4px; gap: 4px; box-sizing: content-box;
@@ -282,6 +281,49 @@
    Кнопка перехода окрашена в цвет раздела, куда ведёт: город — зелёный, офис — голубой.
    Наведение на кнопку красит плашку в цвет раздела назначения, на остальную плашку — в цвет своего раздела. */
 :root { --obj-green: #27A85F; --obj-green-bg: #DDF3E4; }
+/* структура объектов — зелёная во всём: фон и точки полотна, линии, кнопки «+N», ссылки
+   (упр. структура — голубая, как сайт: #E7F4FF / #A1D4FF / #83BFFC / #3C83F6) */
+#view-tree.is-objects, .obj-grey #view-tree.is-objects {
+  --canvas-bg: #E8F7EE; --canvas-dot: #A3DDB8; --canvas-line: #86CF9F; --link-blue: var(--obj-green);
+}
+#view-tree.is-objects .fold-btn { border-color: #C3EAD0; box-shadow: 0 2px 8px rgba(30, 150, 80, .18); }
+#view-tree.is-objects .fold-btn:hover { background: var(--obj-green-bg); }
+/* «Мульт»: стеклянные плашки, домики, тени карточек и подсветка пути — зелёные */
+.theme-frost #view-tree.is-objects .card-v2-multi__dept {
+  background: linear-gradient(175deg, rgba(222, 245, 230, .8) 0%, rgba(196, 234, 210, .64) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -2px 0 rgba(130, 200, 155, .5); color: #1B4A31;
+}
+.theme-frost #view-tree.is-objects [stroke="#5B8FDB"] { stroke: #4FAE74; }
+.theme-frost #view-tree.is-objects [fill="#5B8FDB"] { fill: #4FAE74; }
+.theme-frost #view-tree.is-objects [fill="#1789BE"] { fill: #1E8F55; }
+.theme-frost #view-tree.is-objects [stop-color="#D6E6F8"] { stop-color: #D3EEDD; }   /* толщина карточки снизу */
+.theme-frost #view-tree.is-objects [stop-color="#AFC9EA"] { stop-color: #A9D9BA; }
+.theme-frost #view-tree.is-objects [stop-color="#EEF5FF"] { stop-color: #EEFAF2; }   /* стены и двери домиков */
+.theme-frost #view-tree.is-objects [stop-color="#C9DDF8"] { stop-color: #C4E8D1; }
+.theme-frost #view-tree.is-objects [stop-color="#DCEAFE"] { stop-color: #DAF2E2; }
+.theme-frost #view-tree.is-objects [stop-color="#B4CEF3"] { stop-color: #AEDDBF; }
+.theme-frost #view-tree.is-objects [fill="#7FA8E6"] { fill: #7CC497; }
+.theme-frost #view-tree.is-objects #tree-svg .fr-hot { stroke: var(--obj-green) !important; filter: drop-shadow(0 0 4px rgba(39, 168, 95, .55)); }
+.theme-frost #view-tree.is-objects .fr-dots .fr-dot-hot { fill: var(--obj-green); }
+/* «Цифра»: мятный фон вместо холодно-сиреневого, зеленоватые линии и порты, плашки и кнопки */
+.theme-digital #view-tree.is-objects .canvas-wrapper {
+  background-color: #EEF7F2;
+  background-image:
+    radial-gradient(circle, rgba(100, 160, 125, .24) 1px, transparent 1.2px),
+    radial-gradient(80% 70% at 85% 0%, rgba(196, 236, 212, .6), rgba(196, 236, 212, 0) 70%),
+    linear-gradient(160deg, #F3FAF6 0%, #ECF6F0 55%, #E8F5EE 100%);
+}
+.theme-digital #view-tree.is-objects #tree-svg path:not(.dg-hot) { stroke: #AFCDBB !important; }
+.theme-digital #view-tree.is-objects .dg-dots circle:not(.dg-dot-hot) { fill: var(--obj-green); }
+.theme-digital #view-tree.is-objects .card-v2-multi__dept { background: #E5F3EA; color: #1B4A31; }
+.theme-digital #view-tree.is-objects [stop-color="#FBFCFF"] { stop-color: #FBFEFC; }   /* лист — чуть зеленоватый белый */
+.theme-digital #view-tree.is-objects [stop-color="#F0F3FA"] { stop-color: #EEF6F1; }
+.theme-digital #view-tree.is-objects [stop-color="#D4E4FD"] { stop-color: #D6F3E0; }
+.theme-digital #view-tree.is-objects [stop-color="#BDD3FA"] { stop-color: #BEE8CD; }
+.theme-digital #view-tree.is-objects .dg-mat--back { filter: drop-shadow(0 1px 1.5px rgba(30, 90, 60, .08)) drop-shadow(0 10px 24px rgba(40, 140, 90, .14)); }
+.theme-digital #view-tree.is-objects .dg-lift > .dg-mat--back { filter: drop-shadow(0 2px 3px rgba(30, 90, 60, .08)) drop-shadow(0 18px 32px rgba(40, 140, 90, .18)); }
+.theme-digital #view-tree.is-objects .fold-btn { color: var(--obj-green); }
+.theme-digital #view-tree.is-objects .fold-btn:hover { background: var(--obj-green); color: #fff; }
 /* структура объектов: наведение на плашки и имена — зелёное */
 #view-tree.is-objects .card-v2-multi__dept:hover { background: var(--obj-green-bg); }
 #view-tree.is-objects .card-v2-mh__body:hover .card-v2__name,
