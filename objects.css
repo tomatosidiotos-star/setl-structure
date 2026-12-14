@@ -278,32 +278,14 @@
 .obj-qlinks .vm-row-also-link { white-space: nowrap; }
 
 /* ---------- Переход упр. структура ⇄ структура объектов (objects.js, п. 12) ---------- */
-/* упр. структура: плашка дирекции — обычная серая (без голубой рамки), сверху кнопка «город + стрелка в кружке» */
+/* упр. структура: плашка дирекции — обычная серая (без голубой рамки), сверху кнопка «город + стрелка» */
 .card-v2-multi__dept--link.obj-dlink { box-shadow: none; }
 .card-v2-multi__dept--link.obj-dlink:hover { background: #e0ebfe; }
-.card-v2-multi__dept--link.obj-dlink:has(.obj-dlink__go:hover) { background: #f2f2f2; }   /* наведение на город — подсвечен только он */
-.obj-dlink__go {
-  display: flex; align-items: center; justify-content: space-between; width: 100%; height: 18px;
-  margin: 0; padding: 0; border: none; background: none; cursor: pointer; border-radius: 9px;
+.obj-dlink__go, .obj-dlink__back {
+  display: flex; align-items: flex-start; justify-content: space-between; width: 100%; height: 18px; flex-shrink: 0;
+  margin: 0; padding: 0; border: none; background: none; cursor: pointer; border-radius: 8px 8px 0 0;
 }
-.obj-dlink__go:focus-visible { outline: 2px solid rgba(60,131,246,.5); outline-offset: 2px; }
-.obj-dlink__go .dept-link__city img { transition: filter .15s; }
-.obj-dlink__go:hover .dept-link__city img { filter: saturate(2.2) brightness(.85); }
-.obj-dlink__arrow {
-  display: grid; place-items: center; width: 18px; height: 18px; flex-shrink: 0; box-sizing: border-box;
-  border: 1.2px solid #3c83f6; border-radius: 50%; color: #3c83f6; background: #fff; transition: background .15s, color .15s;
-}
-.obj-dlink__arrow svg { width: 10px; height: 10px; }
-.obj-dlink__go:hover .obj-dlink__arrow, .obj-dlink__back:hover .obj-dlink__arrow { background: #3c83f6; color: #fff; }
-/* дерево объектов: на плашке дирекции вверху — «Упр. структура» */
+.obj-dlink__go:focus-visible, .obj-dlink__back:focus-visible { outline: 2px solid rgba(60,131,246,.5); outline-offset: 2px; }
+/* дерево объектов: на плашке дирекции вверху — развёртка офиса (пастельно-зелёная) + стрелка → упр. структура */
 .card-v2-multi__dept.obj-dlink-top { flex-direction: column; align-items: stretch; justify-content: center; gap: 6px; }
-.obj-dlink__back {
-  display: flex; align-items: center; justify-content: space-between; width: 100%; height: 18px; flex-shrink: 0;
-  margin: 0; padding: 0; border: none; background: none; cursor: pointer; border-radius: 9px;
-  font-family: var(--f-body); font-weight: 400; font-size: 10px; color: #3c83f6; white-space: nowrap;
-}
-.obj-dlink__back:focus-visible { outline: 2px solid rgba(60,131,246,.5); outline-offset: 2px; }
-.obj-dlink__org { display: inline-flex; align-items: center; gap: 5px; }
-.obj-dlink__org svg { width: 13px; height: 13px; }
-.obj-dlink__back:hover .obj-dlink__org { text-decoration: underline; }
-.card-v2-multi__dept.obj-dlink-top:has(.obj-dlink__back:hover) { background: #f2f2f2; }
+.obj-dlink__office img { left: 0; top: 0; width: 125px; height: 18px; }

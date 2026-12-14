@@ -418,13 +418,13 @@
      Как у заказчика на живом портале: плашка дирекции в упр. структуре — обычная серая; сверху на ней город
      со стрелкой в кружке — отдельная кнопка «Структура объектов». Клик по городу со стрелкой — дерево объектов
      дирекции, по остальной плашке — модалка подразделения, как раньше. Обратно — такая же кнопка
-     «Упр. структура» на плашке дирекции вверху дерева объектов: ведёт в «Тестовый блок», дирекция — в центре
+     (развёртка офиса + стрелка) на плашке дирекции вверху дерева объектов: ведёт в «Тестовый блок», дирекция — в центре
      и подсвечена. Пример — дирекции №1 и №2 в «Тестовом блоке» (карточка Ершова). */
   const norm = t => (t || '').replace(/\s+/g, ' ').trim();
   const dirByName = name => DIRS.find(d => d.name === norm(name));
   const ORG_BLOCK = { id: 'constructionFull', name: 'Тестовый блок' };
-  const ICON_GO = '<svg viewBox="0 0 13 13" aria-hidden="true"><path d="M4 9 9 4M5 4h4v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const ICON_ORG = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><rect x="5.5" y="1.5" width="5" height="4" rx="1"/><rect x="1" y="10.5" width="5" height="4" rx="1"/><rect x="10" y="10.5" width="5" height="4" rx="1"/><path d="M8 5.5v2.5M3.5 10.5V8h9v2.5"/></svg>';
+  // стрелка — та же, что у плашки-ссылки сайта; цвет силуэтов и стрелки при наведении не меняется
+  const ARROW = '<img class="dept-link__arrow" src="Icons/link-card/arrow-right-up.svg" width="13" height="13" alt="">';
   // в упр. структуре: сайт рисует плашку-ссылку (decorateLinkDept) — у дирекций с деревом объектов меняем её
   const origDecorate = decorateLinkDept;
   decorateLinkDept = function (deptEl) {   // eslint-disable-line no-global-assign
@@ -436,7 +436,7 @@
     const go = document.createElement('button');
     go.type = 'button'; go.className = 'dept-link__head obj-dlink__go';
     go.title = 'Структура объектов'; go.setAttribute('aria-label', 'Структура объектов: ' + d.name);
-    go.innerHTML = `<span class="dept-link__city"><img src="Icons/link-card/skyline.svg" alt=""></span><span class="obj-dlink__arrow">${ICON_GO}</span>`;
+    go.innerHTML = `<span class="dept-link__city"><img src="Icons/link-card/skyline.svg" alt=""></span>${ARROW}`;
     go.addEventListener('click', e => { e.stopPropagation(); openDirection(d); });
     head.replaceWith(go);
   };
@@ -452,9 +452,9 @@
       const plate = [...document.querySelectorAll('#canvas-inner .card-v2-multi__dept:not(.obj-plate)')].find(p => norm(p.textContent) === data.blockName);
       if (plate && !plate.querySelector('.obj-dlink__back')) {
         plate.classList.add('obj-dlink-top');
-        // строка над названием — как город со стрелкой на плашке упр. структуры: слева что откроется, справа стрелка
-        plate.insertAdjacentHTML('afterbegin', `<button type="button" class="obj-dlink__back" title="Открыть в управленческой структуре">
-          <span class="obj-dlink__org">${ICON_ORG}Упр. структура</span><span class="obj-dlink__arrow">${ICON_GO}</span></button>`);
+        // строка над названием — пара к городу на плашке упр. структуры: развёртка офиса (зелёная) + та же стрелка
+        plate.insertAdjacentHTML('afterbegin', `<button type="button" class="obj-dlink__back" title="Открыть в управленческой структуре" aria-label="Управленческая структура: ${data.blockName}">
+          <span class="dept-link__city obj-dlink__office"><img src="Icons/link-card/office.svg" alt=""></span>${ARROW}</button>`);
         plate.querySelector('.obj-dlink__back').addEventListener('click', e => { e.stopPropagation(); openInOrg(data.blockName); });
       }
     }
