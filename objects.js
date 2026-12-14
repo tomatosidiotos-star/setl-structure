@@ -446,20 +446,27 @@
     const walk = list => (list || []).some(n => (n.dept && norm(n.dept.name) === name) || walk(n.nested) || walk(n.children));
     return walk((ORG_DATA.trees[ORG_BLOCK.id] || {}).persons);
   };
+  const addBack = (root, name) => {
+    const plate = [...root.querySelectorAll('.card-v2-multi__dept:not(.obj-plate)')].find(p => norm(p.textContent) === name);
+    if (!plate || plate.querySelector('.obj-dlink__back')) return;
+    plate.classList.add('obj-dlink-top');
+    // строка над названием — пара к городу на плашке упр. структуры: развёртка офиса (голубая) + голубая стрелка
+    plate.insertAdjacentHTML('afterbegin', `<button type="button" class="obj-dlink__back" title="Открыть в управленческой структуре" aria-label="Управленческая структура: ${name}">
+      <span class="dept-link__city obj-dlink__office"><img src="Icons/link-card/office.svg" alt=""></span>${ARROW('blue')}</button>`);
+    plate.querySelector('.obj-dlink__back').addEventListener('click', e => { e.stopPropagation(); openInOrg(name); });
+  };
   const origBuildBack = buildTreeV2;
   buildTreeV2 = function (data) {   // eslint-disable-line no-global-assign
-    const r = origBuildBack.apply(this, arguments);
-    if (data && data.objects && inOrgBlock(data.blockName)) {
-      const plate = [...document.querySelectorAll('#canvas-inner .card-v2-multi__dept:not(.obj-plate)')].find(p => norm(p.textContent) === data.blockName);
-      if (plate && !plate.querySelector('.obj-dlink__back')) {
-        plate.classList.add('obj-dlink-top');
-        // строка над названием — пара к городу на плашке упр. структуры: развёртка офиса (голубая) + голубая стрелка
-        plate.insertAdjacentHTML('afterbegin', `<button type="button" class="obj-dlink__back" title="Открыть в управленческой структуре" aria-label="Управленческая структура: ${data.blockName}">
-          <span class="dept-link__city obj-dlink__office"><img src="Icons/link-card/office.svg" alt=""></span>${ARROW('blue')}</button>`);
-        plate.querySelector('.obj-dlink__back').addEventListener('click', e => { e.stopPropagation(); openInOrg(data.blockName); });
-      }
-    }
-    return r;
+    if (!(data && data.objects && inOrgBlock(data.blockName))) return origBuildBack.apply(this, arguments);
+    // кнопку ставим, пока сайт собирает карточку: он меряет её высоту и от неё ведёт линии вниз
+    // (плашка с офисом выше обычной — иначе линии начинались бы внутри карточки)
+    const origMake = makeMultiHeadV2El;
+    makeMultiHeadV2El = function () {   // eslint-disable-line no-global-assign
+      const el = origMake.apply(this, arguments);
+      addBack(el, data.blockName);
+      return el;
+    };
+    try { return origBuildBack.apply(this, arguments); } finally { makeMultiHeadV2El = origMake; }   // eslint-disable-line no-global-assign
   };
   function openInOrg(name) {
     if (HERE !== 'index.html') {   // упр. структура — на основном сайте

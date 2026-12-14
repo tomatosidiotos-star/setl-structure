@@ -353,4 +353,8 @@ html.theme-digital #view-tree.is-objects .card-v2-multi__dept.obj-dlink-top:has(
 .obj-dlink__go:focus-visible, .obj-dlink__back:focus-visible { outline: 2px solid rgba(60,131,246,.5); outline-offset: 2px; }
 /* дерево объектов: на плашке дирекции вверху — развёртка офиса (голубая) + голубая стрелка → упр. структура */
 .card-v2-multi__dept.obj-dlink-top { flex-direction: column; align-items: stretch; justify-content: center; gap: 6px; }
+/* подложка растёт под строку офиса + название до 3 строк (у дирекций длинные названия; иначе в «Мульте» и «Цифре» обрезалось) */
+#view-tree.is-objects .card-v2-multi__dept-wrap:has(.obj-dlink-top) { height: auto; min-height: 64px; display: flex; flex-direction: column; }
+.obj-grey #view-tree.is-objects .card-v2-multi__dept-wrap:has(.obj-dlink-top) { min-height: 76px; }
+#view-tree.is-objects .card-v2-multi__dept.obj-dlink-top { height: auto; flex: 1 0 auto; width: 100%; box-sizing: border-box; }
 .obj-dlink__office img { left: 0; top: 0; width: 125px; height: 18px; }
