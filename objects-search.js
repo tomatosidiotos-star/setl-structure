@@ -210,13 +210,16 @@
     return { objs, people };
   }
   let pageHits = { objs: [], people: [] };
+  // строка закрепления: «роль · ЖК: оч. 1, оч. 2…» — ЖК и каждая очередь отдельными ссылками (как «Также ведёт» в модалке)
+  const link = (l, txt) => `<span class="vm-row-also-link" data-l="${l}">${esc(txt)}</span>`;
   const rowText = r => {
     const n = r.labels.length;
     // очереди — по номерам, соцобъекты после (как в модалке ЖК)
     const num = l => { const m = queueNum(l); return m ? +m : Infinity; };
-    const sorted = r.labels.map((l, i) => [l, i]).sort((a, b) => (num(a[0]) - num(b[0])) || (a[1] - b[1])).map(x => x[0]);
-    const what = !n ? '' : (r.total && n === r.total && n > 1 ? ': все очереди' : ': ' + sorted.join(', '));
-    return `${esc(r.role)} · ${esc(r.obj)}${esc(what)}`;
+    const order = r.labels.map((l, i) => [l, i]).sort((a, b) => (num(a[0]) - num(b[0])) || (a[1] - b[1]));
+    const what = !n ? '' : (r.total && n === r.total && n > 1 ? ': ' + link('obj', 'все очереди')
+      : ': ' + order.map(([l, i]) => link(i, l)).join(', '));
+    return `${esc(r.role)} · ${link('obj', r.obj)}${what}`;
   };
   function renderPage(val) {
     const dd = document.getElementById('search-dd-objects');
@@ -240,15 +243,15 @@
     const item = t.closest('[data-obj], [data-person]'); if (!item) return;
     if (item.dataset.obj) { go(pageHits.objs[+item.dataset.obj]); return; }
     const P = pageHits.people[+item.dataset.person], rows = [...P.rows.values()];
-    const line = t.closest('[data-row]'), r = line ? rows[+line.dataset.row] : null;
-    if (!r) {   // по имени: из базы — карточка сотрудника (в ней «Закрепление за объектами»), иначе — первый его объект
+    const line = t.closest('[data-row]'), lk = t.closest('[data-l]'), r = line && lk ? rows[+line.dataset.row] : null;
+    if (!r) {   // по имени (и мимо ссылок): из базы — карточка сотрудника с «Закреплением за объектами», иначе — первый его объект
       if (P.pid) window.OBJ_UI.openDirection(P.dirId, 'p:' + P.pid);
       else window.OBJ_UI.openDirection(rows[0].dirId, rows[0].gos[0] || rows[0].objGo || undefined);
       return;
     }
-    // одна очередь — к ней; несколько — к их ЖК (из базы — с модалкой ЖК)
-    window.OBJ_UI.openDirection(r.dirId, r.gos.length === 1 ? r.gos[0]
-      : r.objGo || (r.gos[0] && /^q:/.test(r.gos[0]) ? 'jk:' + DB.queues[r.gos[0].slice(2)].jk : r.obj));
+    if (lk.dataset.l !== 'obj') { window.OBJ_UI.openDirection(r.dirId, r.gos[+lk.dataset.l]); return; }   // очередь
+    // ЖК (объект): из базы — с модалкой ЖК; строка дирекции — само дерево дирекции
+    window.OBJ_UI.openDirection(r.dirId, r.objGo || (r.gos[0] && /^q:/.test(r.gos[0]) ? 'jk:' + DB.queues[r.gos[0].slice(2)].jk : (r.gos.length ? r.obj : undefined)));
   }
   document.addEventListener('input', e => { if (e.target.id === 'search-objects') renderPage(e.target.value); });
   document.addEventListener('mousedown', e => {

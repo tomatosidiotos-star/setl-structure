@@ -371,4 +371,3 @@ html.theme-digital #view-tree.is-objects .card-v2-multi__dept.obj-dlink-top:has(
 .obj-ps-person { align-items: flex-start; }
 .obj-ps-lines { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
 .obj-ps-line { font-size: 12px; line-height: 1.35; color: #7c7c7c; border-radius: 4px; }
-.obj-ps-line:hover { color: var(--obj-green, #27A85F); text-decoration: underline; }
