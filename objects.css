@@ -364,3 +364,11 @@ html.theme-digital #view-tree.is-objects .card-v2-multi__dept.obj-dlink-top:has(
 /* ---------- Поиск по объектам (objects-search.js, п. 14): значок объекта — зелёный, как раздел ---------- */
 .gs-ava.obj-gs-ava { background: var(--obj-green-bg, #DDF3E4); color: var(--obj-green, #27A85F); }
 .gs-ava.obj-gs-ava svg { width: 18px; height: 18px; }
+
+/* поиск на странице «Объекты строительства»: под заголовком; у человека — все его объекты строками, каждая кликается */
+#view-objects .obj-psearch { margin-top: 24px; }
+#view-objects .obj-psearch .lnd-search-wrap { background: #fff; }   /* на главной поле лежит на белой карточке, здесь — на сером фоне страницы */
+.obj-ps-person { align-items: flex-start; }
+.obj-ps-lines { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
+.obj-ps-line { font-size: 12px; line-height: 1.35; color: #7c7c7c; border-radius: 4px; }
+.obj-ps-line:hover { color: var(--obj-green, #27A85F); text-decoration: underline; }

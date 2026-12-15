@@ -154,6 +154,111 @@
     };
   }
 
+  /* ---------- Поиск на странице «Объекты строительства» ----------
+     Только объекты и люди, привязанные к объектам (без упр. структуры). Человек — одним блоком,
+     под именем — ВСЕ его объекты: роль · ЖК: очереди; каждая строка кликается отдельно */
+  let ASSIGN = null;
+  function buildAssign() {
+    ASSIGN = new Map();   // человек → { name, pid, dirId, rows: Map(роль|объект → строка) }
+    const add = (key, name, pid, d, role, obj, label, go) => {
+      if (!name) return;
+      if (!ASSIGN.has(key)) ASSIGN.set(key, { name, pid, dirId: d.id, w: words(name), rows: new Map() });
+      const P = ASSIGN.get(key), rk = role + '|' + obj;
+      if (!P.rows.has(rk)) P.rows.set(rk, { role, obj, dirId: d.id, labels: [], gos: [], objGo: null, total: 0 });
+      const r = P.rows.get(rk);
+      if (label) { if (!r.labels.includes(label)) { r.labels.push(label); r.gos.push(go); } } else r.objGo = go;
+    };
+    const DIRS = window.OBJ_UI.DIRS;
+    DIRS.forEach(d => {
+      if (d.db) {
+        const D = DB.dirs[d.id], person = id => DB.people[id];
+        [[D && D.head, 'Директор по строительству'], [D && D.deputy, 'Заместитель директора по строительству']].forEach(([id, role]) => id && add(id, person(id).fullName, id, d, role, d.name, null, null));
+        (D ? D.jks : []).forEach(jid => {
+          const J = DB.jks[jid];
+          const dup = new Set(J.queues.map(id => DB.queues[id].short).filter((x, i, a) => a.indexOf(x) !== i));
+          if (J.head) add(J.head, person(J.head).fullName, J.head, d, 'Ответственный за ЖК', J.name, null, 'jk:' + jid);
+          J.queues.forEach(qid => {
+            const Q = DB.queues[qid], corp = dup.has(Q.short) && (/\((корп\.?\s*\d+)\)/.exec(Q.full || '') || [])[1];
+            const label = Q.short + (corp ? ' (' + corp + ')' : ''), go = 'q:' + qid;
+            const put = (id, role) => id && add(id, person(id).fullName, id, d, role, J.name, label, go);
+            Q.rp.forEach(id => put(id, 'Руководитель проекта'));
+            put(Q.rpp, 'Руководитель подготовки проекта');
+            put(Q.dgp, 'Начальник строительства (ДГП)');
+            Q.team.forEach(t => put(t.pid, t.position));
+          });
+          // строка на всех очередях ЖК — «все очереди»
+          ASSIGN.forEach(P => P.rows.forEach(r => { if (r.obj === J.name) r.total = J.queues.length; }));
+        });
+        Object.entries(DB.elsewhere || {}).forEach(([id, list]) => list.forEach(e => {
+          const od = DIRS.find(x => x.id === e.dir); if (od) add(id, person(id).fullName, id, od, e.role, e.object, null, e.object);
+        }));
+      } else {
+        if (d.head) add('n:' + d.head.name, d.head.name, null, d, d.head.role, d.name, null, null);
+        (d.objects || []).forEach(o => {
+          const on = o.dept.name;
+          if (o.name) add('n:' + o.name, o.name, null, d, o.role, on, null, on);
+          (o.children || []).forEach(c => c.name && add('n:' + c.name, c.name, null, d, c.role, on, c.dept.name, c.dept.name));
+        });
+      }
+    });
+  }
+  function findPage(q) {
+    if (!ASSIGN) buildAssign();
+    const { text } = parse(q);
+    const objs = find(q).filter(e => e.kind !== 'person');
+    const people = text.length ? [...ASSIGN.values()].filter(P => text.every(w => hit(P.w, w))) : [];
+    return { objs, people };
+  }
+  let pageHits = { objs: [], people: [] };
+  const rowText = r => {
+    const n = r.labels.length;
+    // очереди — по номерам, соцобъекты после (как в модалке ЖК)
+    const num = l => { const m = queueNum(l); return m ? +m : Infinity; };
+    const sorted = r.labels.map((l, i) => [l, i]).sort((a, b) => (num(a[0]) - num(b[0])) || (a[1] - b[1])).map(x => x[0]);
+    const what = !n ? '' : (r.total && n === r.total && n > 1 ? ': все очереди' : ': ' + sorted.join(', '));
+    return `${esc(r.role)} · ${esc(r.obj)}${esc(what)}`;
+  };
+  function renderPage(val) {
+    const dd = document.getElementById('search-dd-objects');
+    if (!dd) return;
+    pageHits = val.trim() ? findPage(val) : { objs: [], people: [] };
+    pageHits.objs = pageHits.objs.slice(0, 12); pageHits.people = pageHits.people.slice(0, 12);
+    if (!pageHits.objs.length && !pageHits.people.length) { dd.classList.remove('open'); dd.innerHTML = ''; return; }
+    let html = '<div class="gs-dd-inner">';
+    if (pageHits.objs.length) html += `<div class="gs-group-head">Объекты — ${pageHits.objs.length}</div>` + pageHits.objs.map((e, i) =>
+      `<div class="gs-item" data-obj="${i}"><div class="gs-ava-wrap">${avatar(e)}</div><div class="gs-info"><div class="gs-name">${esc(e.title)}</div><div class="gs-sub">${e.sub.filter(Boolean).map(esc).join(dot)}</div></div></div>`).join('');
+    if (pageHits.people.length) html += `<div class="gs-group-head">Люди на объектах — ${pageHits.people.length}</div>` + pageHits.people.map((P, i) =>
+      `<div class="gs-item obj-ps-person" data-person="${i}"><div class="gs-ava-wrap">${avatar({ kind: 'person', name: P.name })}</div><div class="gs-info"><div class="gs-name">${esc(P.name)}</div>`
+      + `<div class="obj-ps-lines">${[...P.rows.values()].map((r, k) => `<div class="obj-ps-line" data-row="${k}">${rowText(r)}</div>`).join('')}</div></div></div>`).join('');
+    dd.innerHTML = html + '</div>';
+    dd.classList.add('open');
+  }
+  function pickPage(t) {
+    const input = document.getElementById('search-objects'), dd = document.getElementById('search-dd-objects');
+    if (input) input.value = '';
+    if (dd) { dd.classList.remove('open'); dd.innerHTML = ''; }
+    const item = t.closest('[data-obj], [data-person]'); if (!item) return;
+    if (item.dataset.obj) { go(pageHits.objs[+item.dataset.obj]); return; }
+    const P = pageHits.people[+item.dataset.person], rows = [...P.rows.values()];
+    const line = t.closest('[data-row]'), r = line ? rows[+line.dataset.row] : null;
+    if (!r) {   // по имени: из базы — карточка сотрудника (в ней «Закрепление за объектами»), иначе — первый его объект
+      if (P.pid) window.OBJ_UI.openDirection(P.dirId, 'p:' + P.pid);
+      else window.OBJ_UI.openDirection(rows[0].dirId, rows[0].gos[0] || rows[0].objGo || undefined);
+      return;
+    }
+    // одна очередь — к ней; несколько — к их ЖК (из базы — с модалкой ЖК)
+    window.OBJ_UI.openDirection(r.dirId, r.gos.length === 1 ? r.gos[0]
+      : r.objGo || (r.gos[0] && /^q:/.test(r.gos[0]) ? 'jk:' + DB.queues[r.gos[0].slice(2)].jk : r.obj));
+  }
+  document.addEventListener('input', e => { if (e.target.id === 'search-objects') renderPage(e.target.value); });
+  document.addEventListener('mousedown', e => {
+    if (!e.target.closest('#search-dd-objects')) return;
+    e.preventDefault(); pickPage(e.target);
+  });
+  document.addEventListener('focusout', e => { if (e.target.id === 'search-objects') setTimeout(() => document.getElementById('search-dd-objects')?.classList.remove('open'), 150); });
+  document.addEventListener('focusin', e => { if (e.target.id === 'search-objects' && e.target.value.trim()) renderPage(e.target.value); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && e.target.id === 'search-objects') document.getElementById('search-dd-objects')?.classList.remove('open'); });
+
   window.OBJ_SEARCH = {
     find,
     pickLanding(i) {

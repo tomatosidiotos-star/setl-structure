@@ -387,7 +387,15 @@
         <button class="btn-icon tv-back" type="button" title="На главную" aria-label="На главную"><img src="Icons/header/arrow-left.svg" width="14" height="14" alt=""></button>
         <div class="tv-head__titles"><div class="tv-title">${PAGE}</div></div>
       </div></div>
-      <div class="obj-page"></div>`;
+      <div class="lnd-search-block obj-psearch">
+        <div class="lnd-search-label">Поиск по объектам: ЖК, очереди и люди на них</div>
+        <div class="lnd-search-wrap">
+          <input type="text" class="lnd-search-input" id="search-objects" placeholder="Начните вводить ЖК, очередь или ФИО" autocomplete="off">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" class="lnd-search-icon"><circle cx="6.5" cy="6.5" r="4" stroke="#7c7c7c" stroke-width="1.5"/><line x1="9.5" y1="9.5" x2="13.5" y2="13.5" stroke="#7c7c7c" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <div class="search-dropdown" id="search-dd-objects"></div>
+        </div>
+      </div>
+      <div class="obj-page"></div>`;   // поиск — objects-search.js (без людей упр. структуры)
     document.getElementById('view-landing').after(v);
     v.querySelector('.tv-back').addEventListener('click', () => { goTo('landing'); renderLanding(); });
   }
