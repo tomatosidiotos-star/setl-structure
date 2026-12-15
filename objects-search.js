@@ -33,10 +33,10 @@
   function build() {
     OBJS = []; PEOPLE = [];
     const seen = new Map();   // имя → человек (одной строкой)
-    const person = (name, fullName, role, dirId, dirName, go) => {
+    const person = (name, fullName, role, dirId, dirName, go, place = dirName) => {   // place — его подразделение (в подписи)
       const key = norm(fullName || name);
       if (!key.trim() || seen.has(key)) return;
-      const e = { kind: 'person', name: fullName || name, short: name, role, dirId, dirName, go, w: words(fullName || name) };
+      const e = { kind: 'person', name: fullName || name, short: name, role, place, dirId, dirName, go, w: words(fullName || name) };
       seen.set(key, e); PEOPLE.push(e);
     };
     window.OBJ_UI.DIRS.forEach(d => {
@@ -56,7 +56,7 @@
               sub: [d.name, rp ? 'РП ' + rp.name : 'РП не назначен'], dirId: d.id, dirName: d.name, go: 'q:' + qid, w: jw, own: words(Q.short) });
           });
         });
-        Object.values(DB.people).forEach(p => person(p.name, p.fullName, p.role || p.position, d.id, d.name, 'p:' + p.id));
+        Object.values(DB.people).forEach(p => person(p.name, p.fullName, p.role || p.position, d.id, d.name, 'p:' + p.id, p.unit || p.dept));
       } else {   // остальные дирекции: объект → вложенные (корпуса, очереди, соцобъекты)
         if (d.head) person(d.head.name, d.head.fullName, d.head.role, d.id, d.name, null);
         (d.objects || []).forEach(o => {
@@ -107,7 +107,7 @@
     const ini = (e.name || '').split(' ').slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
     return `<div class="gs-ava" style="background:${typeof avatarColor === 'function' ? avatarColor(e.name) : '#eee'}">${ini}</div>`;
   };
-  const subOf = e => e.kind === 'person' ? [e.role, e.dirName].filter(Boolean) : e.sub.filter(Boolean);
+  const subOf = e => e.kind === 'person' ? [e.role, e.place].filter(Boolean) : e.sub.filter(Boolean);
   const dot = '<span class="gs-dot">·</span>';
 
   /* ---------- Общий поиск на главной ---------- */
