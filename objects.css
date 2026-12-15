@@ -124,6 +124,9 @@
   filter: drop-shadow(0 2px 14px rgba(0, 0, 0, .07));
   background: #fff; border-radius: 20px; padding: 4px; gap: 4px; box-sizing: content-box;
 }
+/* белая рамка 4px делает карточку на 8px шире, чем её считает раскладка (170) — без сдвига карточка и кнопка «^»
+   стоят на 4px правее своей линии. Верхнюю карточку (руководитель дирекции) сайт меряет по факту — её не трогаем */
+.obj-grey #view-tree.is-objects .tree-node--bottom { margin-left: -4px; }
 .obj-grey #view-tree.is-objects .card-v2-multi .card-v2-mh__wrap,
 .obj-grey #view-tree.is-objects .card-v2-multi .card-v2-mh__body { background: transparent; box-shadow: none; }
 .obj-grey #view-tree.is-objects .card-v2-multi .card-v2 { height: 41px; }

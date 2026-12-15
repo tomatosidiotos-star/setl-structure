@@ -2046,7 +2046,7 @@ body {
   </style>
   <link rel="stylesheet" href="print.css?v=20261109b"><!-- ?v= — версия: после обновления браузер берёт новый файл, а не кэш -->
 <link rel="stylesheet" href="theme-digital.css?v=9"><!-- концепт: тема «Цифра» для полотна -->
-<link rel="stylesheet" href="objects.css?v=54"><!-- концепт: раздел «Объекты строительства» и структура объектов -->
+<link rel="stylesheet" href="objects.css?v=55"><!-- концепт: раздел «Объекты строительства» и структура объектов -->
 </head>
 <body>
 <div class="demo-layout">
@@ -5248,7 +5248,15 @@ function buildTreeV2(data) {
       const personH  = personNode.offsetHeight || V2_CH;
       const rowW  = childrenRowW(p);
       const childBranchY = childrenY - Math.round(VG2 / 2);
-      let cx = slotCX - rowW / 2;
+      // карточка почти под осью родителя (ближе 40px) — сдвигаем весь ряд, чтобы линия к ней шла прямо, без короткого
+      // «зигзага» (ряд центрируется целиком, при разной ширине карточек средняя съезжает на 10–20px); зазор между ветками 120
+      const rowShift = (() => {
+        if (children.length < 2) return 0;
+        let x = slotCX - rowW / 2, best = Infinity;
+        children.forEach(c => { const d = x + nodeW(c) / 2 - slotCX; if (Math.abs(d) < Math.abs(best)) best = d; x += nodeW(c) + HG; });
+        return Math.abs(best) > 0.5 && Math.abs(best) <= 40 ? -best : 0;
+      })();
+      let cx = slotCX - rowW / 2 + rowShift;
       const parentDeptCrumb = p.dept && p.dept.id ? { label: (p.dept.name || '').replace(/\n/g,' '), type: 'dept', id: p.dept.id } : null;
       const childCrumbs = parentDeptCrumb ? [...blockCrumb, parentDeptCrumb] : blockCrumb;
       children.forEach(c => {
@@ -5274,7 +5282,7 @@ function buildTreeV2(data) {
       // === CHILDREN'S CHILD BLOCKS ===
       const level2Y   = childrenY + V2_CH + VG2;
       const l2BranchY = level2Y - Math.round(VG2 / 2);
-      let cx2 = slotCX - rowW / 2;
+      let cx2 = slotCX - rowW / 2 + rowShift;
       children.forEach(c => {
         const childCX      = cx2 + nodeW(c) / 2;
         const childBottomY = childrenY + V2_CH;
