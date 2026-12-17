@@ -364,12 +364,10 @@
     const jkCard = e.target.closest('.card-v2-multi.obj-jk[data-jk]');
     const card = e.target.closest('.card-v2[data-obj-pid], .card-v2[data-v2-pid]');
     let act = null;
+    const pid = card && (card.dataset.objPid || card.dataset.v2Pid);
     if (plate) act = () => openQueue(plate.dataset.q);
-    else if (jkCard) act = () => openJk(jkCard.dataset.jk);
-    else if (card) {
-      const pid = card.dataset.objPid || card.dataset.v2Pid;
-      if (P(pid)) act = () => openPerson(pid, [crumbDept, crumbDir]);
-    }
+    else if (pid && P(pid)) act = () => openPerson(pid, [crumbDept, crumbDir]);   // человек — и в карточке ЖК (ответственный)
+    else if (jkCard) act = () => openJk(jkCard.dataset.jk);   // плашка ЖК и «Не назначен»
     if (!act) return;
     e.stopPropagation(); e.preventDefault(); act();
   }, true);

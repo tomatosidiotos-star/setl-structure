@@ -30,17 +30,19 @@
       children: kids,
     };
   }
-  // ЖК — узел без человека: в дереве урезанная карточка (одна плашка: название, застройщик, счёт очередей)
+  // ЖК — сверху плашка (название, застройщик, счёт очередей), снизу ответственный за ЖК (встреча 15.12);
+  //   нет ответственного — серый кружок «Не назначен», как у РП
   // РП — широкая карточка: сверху плашки его очередей и соцобъектов, снизу он сам (нет РП — «РП не назначен»)
   const META = new Map();   // id человека в карточке → как её перерисовать (см. makeMultiHeadV2El ниже)
   const isQueue = s => /^оч\./.test(s);
   const PLATE_Q = 76, PLATE_S = 150, PLATE_GAP = 4;   // ширина плашки очереди / соцобъекта, зазор
-  function jk(name, dev, kids, dbId) {
+  function jk(name, dev, kids, dbId, head = null) {
     const q = kids.reduce((n, k) => n + k.plates.filter(isQueue).length, 0), soc = kids.reduce((n, k) => n + k.plates.filter(x => !isQueue(x)).length, 0);
     const count = [q && `${q} ${plural(q, 'очередь', 'очереди', 'очередей')}`, soc && `${soc} ${plural(soc, 'соцобъект', 'соцобъекта', 'соцобъектов')}`].filter(Boolean).join(' · ');
-    const node = obj(name, '', '', kids, `${name}. Застройщик — ${dev}. Рыбные данные для прототипа.`);
-    Object.assign(node, { vacant: 'empty', name: '', fullName: '', jk: { dev, count, id: dbId } });
-    META.set(node.id, { kind: 'jk', dev, count, jk: dbId });
+    const node = obj(name, head ? head.name : '', head ? 'Ответственный за ЖК' : '', kids, `${name}. Застройщик — ${dev}. Рыбные данные для прототипа.`);
+    Object.assign(node, { jk: { dev, count, id: dbId } });
+    if (!head) Object.assign(node, { vacant: 'text', fullName: '' });
+    META.set(node.id, { kind: 'jk', dev, count, jk: dbId, head: head && head.id, none: !head });
     return node;
   }
   // rps — РП из базы (0, 1 или 2 человека), qs — очереди и соцобъекты карточки (их плашки)
@@ -68,7 +70,7 @@
       });
       // порядок: сначала очереди, потом соцобъекты; без РП — после назначенных очередей
       const kids = [...groups.values()].sort((x, y) => (x.qs[0].social - y.qs[0].social) || (!x.rps.length - !y.rps.length)).map(g => rp(g.rps, g.qs));
-      return jk(J.name, J.dev, kids, jid);
+      return jk(J.name, J.dev, kids, jid, J.head && db.people[J.head]);
     });
   }
   function plural(n, one, few, many) { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? one : m >= 2 && m <= 4 && (h < 12 || h > 14) ? few : many; }
@@ -149,10 +151,12 @@
     // кто в карточке по базе — по нему открывается карточка сотрудника (objects-modals.js)
     if (m.rps) el.querySelectorAll('.card-v2').forEach((c, i) => { if (m.rps[i]) c.dataset.objPid = m.rps[i]; });
     if (m.jk) el.dataset.jk = m.jk;
+    if (m.head) { const c = el.querySelector('.card-v2'); if (c) c.dataset.objPid = m.head; }
     const wrap = el.querySelector('.card-v2-multi__dept-wrap'), dept = wrap && wrap.querySelector('.card-v2-multi__dept');
     if (m.kind === 'jk') {
       el.classList.add('obj-jk');
       if (dept) dept.insertAdjacentHTML('beforeend', `<span class="obj-jk__sub">${m.dev}${m.count ? '<br>' + m.count : ''}</span>`);
+      if (m.none) { const n = el.querySelector('.card-v2__name--vacant'); if (n) n.textContent = 'Не назначен'; }
     } else if (dept) {
       el.classList.add('obj-wide');
       const ws = m.plates.map(t => isQueue(t) ? PLATE_Q : PLATE_S);
