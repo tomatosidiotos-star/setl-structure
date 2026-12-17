@@ -223,32 +223,44 @@
   }
 
   /* ---------- Сотрудник ---------- */
-  // закрепление за объектами: ЖК дирекции №1 — строка ЖК, под ней очереди по номерам «оч. N — роли»;
-  // объекты других дирекций — той же строкой с подписью дирекции. Длинный список очередей — первые 4 и «ещё N».
+  // закрепление за объектами (встреча 15.12): ЖК дирекции №1 — строка ЖК, под ней по строке на роль:
+  // «Руководитель проекта — оч. 4, 5, 6…» (очереди по номерам, ссылками; длинный список — первые 6 и «ещё N»);
+  // на всех очередях ЖК — «все очереди»; ответственный за ЖК — своей строкой. Объекты других дирекций —
+  // той же строкой с подписью дирекции.
+  function roleQueues(qids, all) {
+    if (all) return 'все очереди';
+    const list = [...qids].sort(qOrder).map(Q);
+    let first = true;   // «оч. 4, 5, 6» — «оч.» только у первой очереди подряд
+    const a = list.map(q => {
+      const dup = list.filter(x => x.short === q.short).length > 1 && q.full.match(/\(([^)]+)\)$/);
+      const t = q.social ? (dup ? `${q.short}, ${dup[1]}` : q.short) : first ? q.short : q.short.replace(/^оч\.\s*/, '');
+      first = q.social ? true : false;
+      return `<span class="vm-row-also-link" data-q="${q.id}">${esc(t)}</span>`;
+    });
+    const MAX = 6;
+    if (a.length <= MAX + 1) return a.join(', ');
+    return a.slice(0, MAX).join(', ') + `<span class="obj-m-more" hidden>, ${a.slice(MAX).join(', ')}</span> <span class="obj-m-more-btn">и ещё ${a.length - MAX}</span>`;
+  }
   function assignRows(pid) {
     const rows = [];
     H1.jks.forEach(jid => {
-      const j = J(jid), lines = [], byQ = [];
-      [...j.queues].sort(qOrder).map(Q).forEach(q => {
-        const roles = [];
-        if (q.rp.includes(pid)) roles.push(ROLE.rp);
-        if (q.rpp === pid) roles.push(ROLE.rpp);
-        if (q.dgp === pid) roles.push(ROLE.dgp);
-        q.team.filter(t => t.pid === pid).forEach(t => roles.includes(t.position) || roles.push(t.position));
-        if (roles.length) lines.push(`<span class="vm-row-also-link" data-q="${q.id}">${esc(q.short)}</span> — ${roles.map(esc).join(', ')}`);
-        byQ.push(roles.join(', '));
+      const j = J(jid), qs = [...j.queues].sort(qOrder).map(Q), byRole = new Map();
+      const add = (role, qid) => { if (!byRole.has(role)) byRole.set(role, []); if (!byRole.get(role).includes(qid)) byRole.get(role).push(qid); };
+      qs.forEach(q => {
+        if (q.rp.includes(pid)) add(ROLE.rp, q.id);
+        if (q.rpp === pid) add(ROLE.rpp, q.id);
+        if (q.dgp === pid) add(ROLE.dgp, q.id);
+        q.team.filter(t => t.pid === pid).forEach(t => add(t.position, q.id));
       });
-      // на всех очередях ЖК одно и то же (так у офисных) — одной строкой
-      if (byQ.length > 1 && byQ[0] && byQ.every(r => r === byQ[0])) lines.splice(0, lines.length, `Все очереди — ${esc(byQ[0])}`);
+      const lines = [];
+      if (j.head === pid) lines.push(`<span class="obj-m-role">Ответственный за ЖК</span>`);
+      byRole.forEach((ids, role) => lines.push(`<span class="obj-m-role">${esc(role)}</span> — ${roleQueues(ids, qs.length > 1 && ids.length === qs.length)}`));
       if (!lines.length) return;
-      const MAX = 4, shown = lines.length > MAX + 1 ? lines.slice(0, MAX) : lines;
-      const more = lines.length > shown.length
-        ? [`<div class="obj-m-more" hidden>${lines.slice(MAX).map(l => `<div>${l}</div>`).join('')}</div><span class="obj-m-more-btn">и ещё ${lines.length - MAX}</span>`] : [];
-      rows.push(objRow(`data-jk="${jid}"`, j.name, [esc(DIR.name), ...shown, ...more]));
+      rows.push(objRow(`data-jk="${jid}"`, j.name, [esc(DIR.name), ...lines]));
     });
     (DB.elsewhere[pid] || []).forEach(e => {
       const d = (window.OBJ_UI && window.OBJ_UI.DIRS || []).find(x => x.id === e.dir);
-      rows.push(objRow(`data-else-dir="${e.dir}" data-else-obj="${esc(e.object)}"`, e.object, [d ? esc(d.name) : '', esc(e.role)]));
+      rows.push(objRow(`data-else-dir="${e.dir}" data-else-obj="${esc(e.object)}"`, e.object, [d ? esc(d.name) : '', `<span class="obj-m-role">${esc(e.role)}</span>`]));
     });
     return rows.join('');
   }
