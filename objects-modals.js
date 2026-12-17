@@ -12,7 +12,7 @@
      Списка всех РП/РПП/ДГП очередей в ЖК нет (встреча 09.12): это ответственные очередей, а не ЖК;
    — штаб строительства: тихой строкой под наименованием, без заголовка и рамки (встреча 15.12); координаты ЖК (из 1С), у очереди — те же. Кнопка «Открыть в Яндекс Картах» + стрелка
      с выбором карт (Яндекс, 2ГИС, Google, Apple — только на устройствах Apple), «Открыть на телефоне» (QR-код
-     со ссылкой geo: — телефон сам предложит, в каких картах открыть) и «Копировать координаты».
+     с той же ссылкой, что на основной кнопке: geo: камера Android не открывает — ищет в Google) и «Копировать координаты».
      Выбранные карты запоминаются и становятся основной кнопкой;
    — команда (письмо 11.12, список заказчика 15.12): направления на языке строителей («Служба заказчика»,
      «Строительный контроль и технадзор», «Генеральный подряд»…), каждое раскрывается по клику;
@@ -111,6 +111,9 @@
     return `<svg viewBox="0 0 ${n + pad * 2} ${n + pad * 2}" shape-rendering="crispEdges" role="img" aria-label="QR-код с координатами штаба"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#141414"/></svg>`;
   }
   const ICON_BACK_S = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M9 3L4.5 7L9 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  // QR — обычная https-ссылка выбранных карт: ссылку geo: камера Android (Google Lens) не открывает,
+  // а ищет как текст в Google. Есть приложение карт — откроется оно, нет — браузер
+  const qrCap = m => `Наведите камеру телефона — откроется ${m.btn.replace(/^Открыть /, '')}`;
   // штаб — тихой строкой в шапке объекта: значок, координаты, кнопка карт
   function hqLine(j) {
     if (!j.hq) return '';
@@ -126,8 +129,8 @@
           <button type="button" class="obj-hq__item" role="menuitem" tabindex="-1" data-hq-copy="${txt}">Копировать координаты</button></div>
         ${window.QRGEN ? `<div class="obj-hq__menu obj-hq__qr" hidden>
           <button type="button" class="obj-hq__back">${ICON_BACK_S}Открыть на телефоне</button>
-          <div class="obj-hq__qr-img">${qrSvg(`geo:${la},${lo}?q=${la},${lo}`)}</div>
-          <div class="obj-hq__qr-cap">Наведите камеру телефона — он предложит, в каких картах открыть</div></div>` : ''}
+          <div class="obj-hq__qr-img">${qrSvg(cur.url(la, lo))}</div>
+          <div class="obj-hq__qr-cap">${qrCap(cur)}</div></div>` : ''}
       </div></div></div>`;
   }
   const rpNames = q => q.rp.length ? q.rp.map(id => P(id).name).join(', ') : 'РП не назначен';
@@ -321,7 +324,12 @@
     });
     items.forEach(it => it.addEventListener('click', e => {
       e.stopPropagation();
-      if ('hqQr' in it.dataset) { menu.hidden = true; qr.hidden = false; back.focus(); return; }
+      if ('hqQr' in it.dataset) {   // QR — с теми картами, что на основной кнопке
+        const m = MAPS.find(x => x.id === main.dataset.map) || MAPS[0];
+        qr.querySelector('.obj-hq__qr-img').innerHTML = qrSvg(m.url(la, lo));
+        qr.querySelector('.obj-hq__qr-cap').textContent = qrCap(m);
+        menu.hidden = true; qr.hidden = false; back.focus(); return;
+      }
       if (it.dataset.hqCopy) {   // копирование: подтверждение в самом пункте, меню закрывается чуть позже
         e.preventDefault(); navigator.clipboard && navigator.clipboard.writeText(it.dataset.hqCopy);
         it.textContent = 'Скопировано'; it.classList.add('is-done');
