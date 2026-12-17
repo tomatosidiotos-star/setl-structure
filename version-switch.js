@@ -12,12 +12,15 @@
     { title: 'Игра', file: 'real.html' },
     { title: 'Цифра', file: 'digital.html' },
   ];
-  // деревья объектов (objects.js) — свои три вида; какой выбран, браузер помнит — по нему открываются деревья с главной
+  // деревья объектов (objects.js) — свои три вида; какой выбран, браузер помнит — по нему открываются деревья с главной.
+  // «Цифры» в объектах нет (встреча 15.12); «Серый» — та же страница, что «Зелёная», с серым фоном и линиями:
+  // между ними переключаемся на месте, без перезагрузки (удобно сравнивать на показе)
   const OBJ_VERSIONS = [
-    { title: 'Текущая', file: 'index.html' },   // основной сайт — как «Текущая» у структуры
-    { title: 'Мульт', file: 'frost.html' },
-    { title: 'Цифра', file: 'digital.html' },
+    { title: 'Зелёная', file: 'index.html', style: 'index.html' },   // основной сайт
+    { title: 'Мульт', file: 'frost.html', style: 'frost.html' },
+    { title: 'Серый', file: 'index.html', style: 'grey' },
   ];
+  const OBJ_KEY = 'setl-objects-style';
   const here = location.pathname.split('/').pop() || 'index.html';   // корень сайта (/setl-structure/) — это index.html
 
   const css = document.createElement('style');
@@ -77,11 +80,33 @@
   }
   group(VERSIONS, 'ver-switch--people', 'Версия вида структуры', () => {});
   if (OBJ_VERSIONS.some(v => v.file === here)) {
-    group(OBJ_VERSIONS, 'ver-switch--obj', 'Вид карточек объектов', v => {
-      try { localStorage.setItem('setl-objects-style', v.file); } catch (e) { /* не запомнилось — не страшно */ }
+    let saved = null;
+    try { saved = localStorage.getItem(OBJ_KEY); } catch (e) { /* без хранилища — по странице */ }
+    // вид этой страницы: на основном сайте — «Серый», если выбран он, иначе «Зелёная»
+    let cur = here === 'index.html' && saved === 'grey' ? 'grey' : here;
+    const box = document.createElement('div');
+    box.className = 'ver-switch ver-switch--obj';
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', 'Вид структуры объектов');
+    const btns = OBJ_VERSIONS.map(v => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'ver-switch__btn'; b.textContent = v.title;
+      b.addEventListener('click', () => {
+        if (v.style === cur) return;
+        try { localStorage.setItem(OBJ_KEY, v.style); } catch (e) { /* не запомнилось — не страшно */ }
+        if (v.file !== here) { location.href = v.file + location.search + location.hash; return; }
+        cur = v.style;   // «Зелёная» ↔ «Серый» — на месте
+        document.documentElement.classList.toggle('obj-bg-grey', cur === 'grey');
+        sync();
+      });
+      box.appendChild(b);
+      return b;
     });
+    const sync = () => btns.forEach((b, i) => b.setAttribute('aria-pressed', String(OBJ_VERSIONS[i].style === cur)));
+    sync();
+    slot.appendChild(box);
     // открыли дерево объектов на этой странице — значит, этот вид и выбран
-    try { if (/^#tree\/[^/]+\/obj-/.test(location.hash)) localStorage.setItem('setl-objects-style', here); } catch (e) { /* */ }
+    try { if (/^#tree\/[^/]+\/obj-/.test(location.hash)) localStorage.setItem(OBJ_KEY, cur); } catch (e) { /* */ }
   }
 
 })();

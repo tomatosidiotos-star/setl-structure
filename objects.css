@@ -299,9 +299,12 @@
 /* структура объектов — зелёная во всём: фон и точки полотна, линии, кнопки «+N», ссылки
    (упр. структура — голубая, как сайт: #E7F4FF / #A1D4FF / #83BFFC / #3C83F6) */
 #view-tree.is-objects, .obj-grey #view-tree.is-objects {
-  /* фон — серый нейтральный (15.12: зелёная заливка утомляла глаз — спорит с красным сайта, «больничный» белый);
-     зелёные — линии, плашки, подсветка, ссылки */
   --canvas-bg: #E8F7EE; --canvas-dot: #A3DDB8; --canvas-line: #86CF9F; --link-blue: var(--obj-green);
+}
+/* вид «Серый» (кнопка в шапке дерева, 15.12): фон, точки и линии — нейтрально-серые; зелёными остаются
+   подсветка пути и наведения, кнопки раскрытия и ссылки */
+.obj-bg-grey #view-tree.is-objects, .obj-bg-grey.obj-grey #view-tree.is-objects {
+  --canvas-bg: #F7F7F7; --canvas-dot: #D6D6D6; --canvas-line: #C2C2C2;
 }
 #view-tree.is-objects .fold-btn { border-color: #C3EAD0; box-shadow: 0 2px 8px rgba(30, 150, 80, .18); }
 #view-tree.is-objects .fold-btn:hover { background: var(--obj-green-bg); }

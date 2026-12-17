@@ -1,5 +1,5 @@
 /* ====================================================================
-   «Объекты» — вторая структура (концепт, на странице «Цифра» — digital.html).
+   «Объекты» — вторая структура (концепт).
    — На главной внизу, под компаниями, — раздел «Объекты строительства»: дирекции департамента строительства,
      в карточке — объекты 2-го уровня (вложенные — только в дереве). Поиск — общий, отдельного нет.
    — Клик по дирекции — её дерево объектов; клик по объекту — то же дерево, объект в центре и подсвечен.
@@ -8,7 +8,7 @@
      (#objects) с теми же карточками; из дерева дирекции «назад» и крошка ведут обратно на эту страницу.
    — Дерево объектов рисует обычная отрисовка сайта (buildTreeV2) по рыбным данным; карточки в нём
      перевёрнуты: объект сверху, ответственный снизу (класс .is-objects у #view-tree).
-   Деревья объектов — в трёх видах на выбор: «Текущая» (index.html), «Мульт» (frost.html), «Цифра» (digital.html).
+   Деревья объектов — в трёх видах на выбор: «Зелёная» и «Серый» (index.html), «Мульт» (frost.html).
    Данные — РЫБА: настоящая база объектов придёт из отдельного источника. Где сидят дирекции —
    как в реальной структуре: Группа строительных компаний → Департамент строительства → Дирекции №1–4.
 ==================================================================== */
@@ -186,20 +186,24 @@
     document.getElementById('view-tree').classList.toggle('is-objects', isObj);
     return origOpen.apply(this, arguments);
   };
-  // три вида деревьев объектов — три страницы: «Текущая» (основной сайт), «Мульт» (frost.html), «Цифра» (digital.html).
-  // Вид выбирают кнопками в шапке дерева (version-switch.js) и браузер его помнит; по умолчанию — «Цифра».
+  // три вида деревьев объектов (встреча 15.12: «Цифра» заказчикам не зашла — в объектах её больше нет,
+  // в оргструктуре остаётся): «Зелёная» (основной сайт), «Мульт» (frost.html) и «Серый» — та же страница,
+  // что «Зелёная», но фон и линии серые (класс obj-bg-grey). Вид выбирают кнопками в шапке дерева
+  // (version-switch.js) и браузер его помнит; по умолчанию — «Зелёная».
   const HERE = location.pathname.split('/').pop() || 'index.html';
-  const STYLE_PAGES = ['index.html', 'frost.html', 'digital.html'];
-  let stylePage = 'digital.html';
-  try { stylePage = localStorage.getItem('setl-objects-style') || stylePage; } catch (e) { /* приватное окно — «Цифра» */ }
-  if (!STYLE_PAGES.includes(stylePage)) stylePage = 'digital.html';
+  const STYLE_PAGES = ['index.html', 'frost.html', 'grey'];
+  const pageOf = st => st === 'grey' ? 'index.html' : st;
+  let stylePage = 'index.html';
+  try { stylePage = localStorage.getItem('setl-objects-style') || stylePage; } catch (e) { /* приватное окно — «Зелёная» */ }
+  if (!STYLE_PAGES.includes(stylePage)) stylePage = 'index.html';
+  if (HERE === 'index.html' && stylePage === 'grey') document.documentElement.classList.add('obj-bg-grey');
   if (HERE === 'index.html') document.documentElement.classList.add('obj-grey');   // «Текущая» — стили в objects.css
   // высота карточки объекта (objects.css): «Текущая» — 129 (как в макете), «Мульт» и «Цифра» — 128; по ней сайт ставит ряды
   window.OBJ_CARD_H = HERE === 'index.html' ? 129 : 128;
   document.documentElement.style.setProperty('--obj-card-h', window.OBJ_CARD_H + 'px');
   function openDirection(d, objectName) {
-    if (HERE !== stylePage) {   // дерево открываем на странице выбранного вида
-      location.href = stylePage + (objectName ? '?obj=' + encodeURIComponent(objectName) : '')
+    if (HERE !== pageOf(stylePage)) {   // дерево открываем на странице выбранного вида
+      location.href = pageOf(stylePage) + (objectName ? '?obj=' + encodeURIComponent(objectName) : '')
         + '#tree/' + CO + '/' + d.id + '/' + encodeURIComponent(d.name);
       return;
     }
