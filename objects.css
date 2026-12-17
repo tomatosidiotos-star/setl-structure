@@ -232,7 +232,10 @@
 #vm-inner .vm-row--dept:has(.vm-row-also-link) .obj-m-line { margin-top: 2px; }
 
 /* ---------- Штаб строительства в модалках очереди и ЖК: координаты + кнопка карт с меню ---------- */
-.vm-contacts:has(.obj-hq) { overflow: visible; }   /* меню выходит за рамку блока */
+/* штаб — тихой строкой в шапке объекта, без заголовка и рамки (встреча 15.12) */
+.obj-m-hq { margin-top: 12px; }
+.obj-m-hq .obj-hq { min-height: 0; padding: 0; }
+.obj-m-hq .obj-hq .vm-contact-val { flex: 0 1 auto; color: #7c7c7c; }
 .obj-hq { flex-wrap: wrap; row-gap: 8px; padding-top: 8px; padding-bottom: 8px; }
 .obj-hq .vm-contact-val { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .obj-hq .obj-hq__pin { width: auto; }   /* только значок: подпись «Координаты» дублирует заголовок раздела, а кнопке нужно место */
@@ -274,10 +277,18 @@
 .obj-hq__qr-cap { margin-top: 10px; padding: 0 12px; text-align: center; font-size: 13px; line-height: 1.35; color: #7c7c7c; }
 
 /* «Очереди и соцобъекты» в модалке ЖК — короткими ссылками */
-.obj-qlinks { display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.5; color: var(--black); }
-.obj-qlinks__row { display: flex; gap: 12px; }
-.obj-qlinks__label { width: 96px; flex-shrink: 0; color: #7c7c7c; }
-.obj-qlinks .vm-row-also-link { white-space: nowrap; }
+/* очереди и соцобъекты в карточке ЖК — плитками-кнопками в несколько рядов: название и РП */
+.obj-qtiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.obj-qtiles--wide { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); }
+.obj-qtiles__cap { margin: 0 0 8px; font-size: 13px; line-height: 1.3; color: #7c7c7c; }
+.obj-qtiles + .obj-qtiles__cap { margin-top: 16px; }
+.obj-qtile { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 60px; padding: 10px 12px;
+  border: 1px solid #ebebeb; border-radius: 10px; background: #fff; font: inherit; text-align: left; cursor: pointer; transition: background .15s, border-color .15s; }
+.obj-qtile:hover { background: #f7f7f7; border-color: #dcdcdc; }
+.obj-qtile:focus-visible { outline: 3px solid rgba(60,131,246,.3); outline-offset: 0; }
+.obj-qtile__name { font-family: var(--f-exp); font-size: 15px; font-weight: 600; line-height: 1.25; color: var(--black); }
+.obj-qtile__sub { font-size: 12px; line-height: 1.3; color: #7c7c7c; }
+.obj-qtiles--wide .obj-qtile__name { font-size: 14px; }
 
 /* ---------- Переход упр. структура ⇄ структура объектов (objects.js, п. 12) ---------- */
 /* Цвета разделов: упр. структура — голубая (как сайт), структура объектов — зелёная.

@@ -2,13 +2,15 @@
    «Объекты строительства» — модалки очереди, ЖК и сотрудника (дирекция №1, рыбная база objects-db.js).
    Открываются в окне модалок сайта (#v2-modal) и собраны из его же деталей: строка человека, разделы,
    «Место в структуре», шапка сотрудника и контакты. Порядок блоков — как у карточек оргструктуры:
-   — очередь: наименование → штаб строительства → руководитель(и) проекта → руководитель подготовки проекта →
-     начальник строительства (ДГП) → адм. помощники дирекции → место в структуре → команда;
-   — ЖК: наименование, застройщик → штаб строительства → руководитель дирекции → ответственный за ЖК (если есть)
-     → адм. помощники дирекции → очереди и соцобъекты короткими ссылками → место в структуре → команда всех
-     очередей без повторов (разные должности на разных очередях — несколько строк в одной карточке).
+   Сверху — главные (встреча 15.12), ниже команда, служебное — в конце:
+   — очередь: наименование и штаб → руководитель(и) проекта → руководитель подготовки проекта →
+     начальник строительства (ДГП) → команда (без главных) → адм. помощники дирекции → место в структуре;
+   — ЖК: наименование, застройщик и штаб → ответственный за ЖК (нет — «Не назначен») → очереди и соцобъекты
+     плитками → команда всех очередей без повторов и без ответственного (разные должности на разных очередях —
+     несколько строк в одной карточке) → адм. помощники дирекции → место в структуре.
+     Руководителя дирекции в карточке ЖК нет отдельным разделом — он в «Месте в структуре».
      Списка всех РП/РПП/ДГП очередей в ЖК нет (встреча 09.12): это ответственные очередей, а не ЖК;
-   — штаб строительства: координаты ЖК (из 1С), у очереди — те же. Кнопка «Открыть в Яндекс Картах» + стрелка
+   — штаб строительства: тихой строкой под наименованием, без заголовка и рамки (встреча 15.12); координаты ЖК (из 1С), у очереди — те же. Кнопка «Открыть в Яндекс Картах» + стрелка
      с выбором карт (Яндекс, 2ГИС, Google, Apple — только на устройствах Apple), «Открыть на телефоне» (QR-код
      со ссылкой geo: — телефон сам предложит, в каких картах открыть) и «Копировать координаты».
      Выбранные карты запоминаются и становятся основной кнопкой;
@@ -51,7 +53,10 @@
     return (x.social - y.social) || (x.social ? 0 : n(x.short) - n(y.short)); };
   // список очередей ссылками; длинный — первые 4 и «ещё N» (раскрывается по клику)
   function qLinks(qids, max = 4) {
-    const a = [...qids].sort(qOrder).map(id => `<span class="vm-row-also-link" data-q="${id}">${esc(Q(id).short)}</span>`);
+    // одинаковые короткие имена (два «ДОО на 220 мест») — с уточнением из скобок полного наименования
+    const nm = id => { const q = Q(id), m = q.full.match(/\(([^)]+)\)$/);
+      return qids.filter(x => Q(x).short === q.short).length > 1 && m ? `${q.short}, ${m[1]}` : q.short; };
+    const a = [...qids].sort(qOrder).map(id => `<span class="vm-row-also-link" data-q="${id}">${esc(nm(id))}</span>`);
     if (a.length <= max + 1) return a.join(', ');
     return a.slice(0, max).join(', ') + `<span class="obj-m-more" hidden>, ${a.slice(max).join(', ')}</span> <span class="obj-m-more-btn">и ещё ${a.length - max}</span>`;
   }
@@ -86,7 +91,7 @@
   const vacantUnit = pos => DB.STAFF_UNIT[pos] || DIR.name;
   // адм. помощники дирекции — в модалках очереди и ЖК одни и те же
   const helpersSection = () => section(H1.assistants.length > 1 ? 'Адм. помощники' : 'Адм. помощник', H1.assistants.map(pid => personRow(pid)).join(''));
-  const title = (t, sub) => `<div class="obj-m-head"><div class="obj-m-title">${esc(t)}</div>${sub ? `<div class="obj-m-sub">${esc(sub)}</div>` : ''}</div>`;
+  const title = (t, sub, extra = '') => `<div class="obj-m-head"><div class="obj-m-title">${esc(t)}</div>${sub ? `<div class="obj-m-sub">${esc(sub)}</div>` : ''}${extra}</div>`;
   // штаб строительства: координаты, основная кнопка — последние выбранные карты, в меню — остальные и копирование
   const MAPS = [
     { id: 'yandex', menu: 'Яндекс Карты', btn: 'Открыть в Яндекс Картах', url: (la, lo) => `https://yandex.ru/maps/?pt=${lo},${la}&z=17&l=map` },
@@ -106,12 +111,13 @@
     return `<svg viewBox="0 0 ${n + pad * 2} ${n + pad * 2}" shape-rendering="crispEdges" role="img" aria-label="QR-код с координатами штаба"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#141414"/></svg>`;
   }
   const ICON_BACK_S = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M9 3L4.5 7L9 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  function hqSection(j) {
+  // штаб — тихой строкой в шапке объекта: значок, координаты, кнопка карт
+  function hqLine(j) {
     if (!j.hq) return '';
     const [la, lo] = j.hq, txt = `${la.toFixed(5)}, ${lo.toFixed(5)}`, cur = mapApp();
     const item = m => `<a class="obj-hq__item" role="menuitem" tabindex="-1" href="${m.url(la, lo)}" target="_blank" rel="noopener" data-map="${m.id}">${esc(m.menu)}</a>`;
-    return section('Штаб строительства', `<div class="vm-contacts"><div class="vm-contact-row obj-hq">
-      <div class="vm-contact-label obj-hq__pin" title="Координаты">${ICON_PIN}</div><div class="vm-contact-val">${txt}</div>
+    return `<div class="obj-m-hq"><div class="vm-contact-row obj-hq">
+      <div class="vm-contact-label obj-hq__pin" title="Штаб строительства">${ICON_PIN}</div><div class="vm-contact-val">${txt}</div>
       <div class="obj-hq__split" data-la="${la}" data-lo="${lo}">
         <a class="obj-hq__main" href="${cur.url(la, lo)}" target="_blank" rel="noopener" data-map="${cur.id}">${esc(cur.btn)}</a>
         <button type="button" class="obj-hq__more" aria-haspopup="menu" aria-expanded="false" aria-label="Выбрать карты"><span class="obj-hq__chev">${ICON_CHEV_S}</span></button>
@@ -122,7 +128,7 @@
           <button type="button" class="obj-hq__back">${ICON_BACK_S}Открыть на телефоне</button>
           <div class="obj-hq__qr-img">${qrSvg(`geo:${la},${lo}?q=${la},${lo}`)}</div>
           <div class="obj-hq__qr-cap">Наведите камеру телефона — он предложит, в каких картах открыть</div></div>` : ''}
-      </div></div></div>`);
+      </div></div></div>`;
   }
   const rpNames = q => q.rp.length ? q.rp.map(id => P(id).name).join(', ') : 'РП не назначен';
   const allQ = () => Object.values(DB.queues);
@@ -153,46 +159,45 @@
       const o = others(pid);
       return personRow(pid, { also: o.length ? `<div class="vm-row-also">Также ведёт: ${qLinks(o)}</div>` : '' });
     }).join('') : vacantRow(['Руководитель проекта строительства']);
-    let html = title(q.full);
-    html += hqSection(j);
+    let html = title(q.full, '', hqLine(j));
     html += section(q.rp.length > 1 ? 'Руководители проекта' : 'Руководитель проекта', rpBody);
     html += section('Руководитель подготовки проекта', q.rpp ? personRow(q.rpp) : vacantRow(['Руководитель подготовки проекта']));
     html += section(ROLE.dgp, q.dgp ? personRow(q.dgp) : vacantRow([ROLE.dgp]));
+    // главные наверху не повторяются в команде
+    const main = new Set([...q.rp, q.rpp, q.dgp].filter(Boolean));
+    html += section('Команда', teamGroups(q.team.filter(t => !t.pid || !main.has(t.pid)).map(t => t.pid
+      ? { unit: unitOf(t.pid), order: staffOrder(t.position), html: personRow(t.pid, { lines: [esc(t.position), esc(unitOf(t.pid))] }) }
+      : { unit: vacantUnit(t.position), order: staffOrder(t.position) + .5, html: vacantRow([esc(t.position), esc(vacantUnit(t.position))]) })));
     html += helpersSection();
     html += section('Место в структуре', wizard([
       { label: DIR.name, sub: P(H1.head).fullName, attrs: 'data-dir' },
       { label: j.name, sub: j.dev, attrs: `data-jk="${j.id}"` },
       { label: q.short, sub: q.rp.length ? 'РП: ' + rpNames(q) : 'РП не назначен' },
     ]));
-    html += section('Команда', teamGroups(q.team.map(t => t.pid
-      ? { unit: unitOf(t.pid), order: staffOrder(t.position), html: personRow(t.pid, { lines: [esc(t.position), esc(unitOf(t.pid))] }) }
-      : { unit: vacantUnit(t.position), order: staffOrder(t.position) + .5, html: vacantRow([esc(t.position), esc(vacantUnit(t.position))]) })));
     show('Объект строительства', [crumbDept, crumbDir, crumbJk(j.id)], { label: q.short, type: 'obj-q', id: qid }, html);
   }
 
   /* ---------- ЖК ---------- */
   function openJk(jid) {
     const j = J(jid), qs = [...j.queues].sort(qOrder).map(Q);   // очереди по номерам, соцобъекты после
-    let html = title(j.name, [j.dev, j.address].filter(Boolean).join(' · '));
-    html += hqSection(j);
-    html += section('Руководитель дирекции', personRow(H1.head));
-    html += section('Ответственный за ЖК', j.head ? personRow(j.head) : '');
-    html += helpersSection();
-    // очереди и соцобъекты — короткими ссылками, всё видно сразу; ответственные — внутри очереди
+    let html = title(j.name, [j.dev, j.address].filter(Boolean).join(' · '), hqLine(j));
+    // главный — сверху; нет — серый кружок «Не назначен», как в оргструктуре (карточка не прыгает)
+    html += section('Ответственный за ЖК', j.head ? personRow(j.head) : vacantRow(['Ответственный за ЖК']));
+    // очереди и соцобъекты — плитками в несколько рядов, как кнопки; под номером — РП (подробности внутри очереди)
     // одинаковые короткие имена (два «ДОО на 220 мест») различаем по уточнению в скобках из полного наименования
     const label = q => qs.filter(x => x.short === q.short).length > 1 && /\(([^)]+)\)$/.test(q.full) ? `${q.short}, ${q.full.match(/\(([^)]+)\)$/)[1]}` : q.short;
-    const links = list => list.map(q => `<span class="vm-row-also-link" data-q="${q.id}">${esc(label(q))}</span>`).join(', ');
-    const qLine = (label, list) => list.length ? `<div class="obj-qlinks__row"><span class="obj-qlinks__label">${label}</span><span>${links(list)}</span></div>` : '';
-    html += section('Очереди и соцобъекты', qs.length
-      ? `<div class="obj-qlinks">${qLine('Очереди', qs.filter(q => !q.social))}${qLine('Соцобъекты', qs.filter(q => q.social))}</div>`
+    const surname = id => P(id).name.split(' ')[0];
+    const tile = q => `<button type="button" class="obj-qtile" data-q="${q.id}"><span class="obj-qtile__name">${esc(label(q))}</span>
+      <span class="obj-qtile__sub">${q.rp.length ? esc(q.rp.map(surname).join(', ')) : 'без РП'}</span></button>`;
+    const tiles = (cap, list, mod = '') => list.length ? `${cap ? `<div class="obj-qtiles__cap">${cap}</div>` : ''}<div class="obj-qtiles${mod}">${list.map(tile).join('')}</div>` : '';
+    const ord = qs.filter(q => !q.social), soc = qs.filter(q => q.social);
+    html += section(soc.length ? 'Очереди и соцобъекты' : 'Очереди', qs.length
+      ? tiles(soc.length ? 'Очереди' : '', ord) + tiles('Соцобъекты', soc, ' obj-qtiles--wide')
       : '<div class="vm-no-manager">Очередей пока нет</div>');
-    html += section('Место в структуре', wizard([
-      { label: DIR.name, sub: P(H1.head).fullName, attrs: 'data-dir' },
-      { label: j.name, sub: j.dev },
-    ]));
     // команда всех очередей без повторов: человек — одна карточка; должность → на каких очередях
     const team = new Map(), vac = new Map();
     qs.forEach(q => q.team.forEach(t => {
+      if (t.pid && t.pid === j.head) return;   // главный — наверху
       if (!t.pid) { if (!vac.has(t.position)) vac.set(t.position, []); vac.get(t.position).push(q.id); return; }
       if (!team.has(t.pid)) team.set(t.pid, new Map());
       const m = team.get(t.pid); if (!m.has(t.position)) m.set(t.position, []); m.get(t.position).push(q.id);
@@ -205,6 +210,11 @@
         html: personRow(pid, { lines: [...[...m].map(([pos, ids]) => posLine(pos, ids)), unitLine(unitOf(pid))] }) })),
       ...[...vac].map(([pos, ids]) => ({ unit: vacantUnit(pos), order: staffOrder(pos) + .5,
         html: vacantRow([posLine(pos, [...new Set(ids)]), unitLine(vacantUnit(pos))]) })),
+    ]));
+    html += helpersSection();
+    html += section('Место в структуре', wizard([
+      { label: DIR.name, sub: P(H1.head).fullName, attrs: 'data-dir' },
+      { label: j.name, sub: j.dev },
     ]));
     show('Жилой комплекс', [crumbDept, crumbDir], { label: j.name, type: 'obj-jk', id: jid }, html);
   }
