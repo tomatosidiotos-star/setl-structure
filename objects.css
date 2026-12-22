@@ -398,6 +398,9 @@ html.theme-frost .card-v2-multi__dept--link.obj-dlink:has(.obj-dlink__go:hover) 
 html.theme-digital .card-v2-multi__dept--link.obj-dlink:has(.obj-dlink__go:hover) { background: linear-gradient(175deg, #D6F3E0, #BEE8CD) !important; }
 html.theme-frost #view-tree.is-objects .card-v2-multi__dept.obj-dlink-top:has(.obj-dlink__back:hover) { background: linear-gradient(175deg, rgba(208, 230, 255, .9) 0%, rgba(186, 216, 252, .8) 100%) !important; }
 html.theme-digital #view-tree.is-objects .card-v2-multi__dept.obj-dlink-top:has(.obj-dlink__back:hover) { background: linear-gradient(175deg, #D4E4FD, #BDD3FA) !important; }
+/* дерево объектов: плашка дирекции со стрелкой в упр. структуру — с синей рамкой, как плашка-ссылка в упр. структуре
+   (рамка и стрелка — голубые, цвет раздела, куда ведёт) */
+html #view-tree.is-objects .card-v2-multi__dept.obj-dlink-top { box-shadow: inset 0 0 0 2px #3C83F6; }
 /* переход — одна стрелка в правом верхнем углу плашки (без города и офиса — 2026-12); у текста справа место под неё */
 .card-v2-multi__dept.obj-dlink, html #view-tree.is-objects .card-v2-multi__dept.obj-dlink-top { position: relative; padding-right: 26px; }   /* html… — сильнее отступов плашек «Зелёной»/«Серого» */
 .card-v2-multi__dept--link.obj-dlink { flex-direction: row; align-items: center; padding: 14px 26px 14px 14px; }
