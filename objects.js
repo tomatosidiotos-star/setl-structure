@@ -186,17 +186,22 @@
     document.getElementById('view-tree').classList.toggle('is-objects', isObj);
     return origOpen.apply(this, arguments);
   };
-  // три вида деревьев объектов (встреча 15.12: «Цифра» заказчикам не зашла — в объектах её больше нет,
-  // в оргструктуре остаётся): «Зелёная» (основной сайт), «Мульт» (frost.html) и «Серый» — та же страница,
-  // что «Зелёная», но фон и линии серые (класс obj-bg-grey). Вид выбирают кнопками в шапке дерева
-  // (version-switch.js) и браузер его помнит; по умолчанию — «Зелёная».
+  // виды деревьев объектов: «Зелёная» (основной сайт) и «Мульт» (frost.html) в трёх палитрах — «Синий»,
+  // «Фиолетовый», «Песочный» (2026-12: зелёный Мульт и «Серый» заказчику не понравились; «Цифра» — только в
+  // оргструктуре). Вид выбирают кнопками в шапке дерева (version-switch.js), браузер его помнит; по умолчанию — «Зелёная».
+  // Палитра — класс obj-pal-* на <html> (цвета — переменные в objects.css)
   const HERE = location.pathname.split('/').pop() || 'index.html';
-  const STYLE_PAGES = ['index.html', 'frost.html', 'grey'];
-  const pageOf = st => st === 'grey' ? 'index.html' : st;
+  const STYLE_PAGES = ['index.html', 'frost.html', 'frost-violet', 'frost-sand'];
+  const PALETTE = { 'frost.html': 'blue', 'frost-violet': 'violet', 'frost-sand': 'sand' };
+  const pageOf = st => st.startsWith('frost') ? 'frost.html' : st;
   let stylePage = 'index.html';
   try { stylePage = localStorage.getItem('setl-objects-style') || stylePage; } catch (e) { /* приватное окно — «Зелёная» */ }
-  if (!STYLE_PAGES.includes(stylePage)) stylePage = 'index.html';
-  if (HERE === 'index.html' && stylePage === 'grey') document.documentElement.classList.add('obj-bg-grey');
+  if (!STYLE_PAGES.includes(stylePage)) stylePage = 'index.html';   // старые «Серый», «Цифра» — «Зелёная»
+  window.OBJ_PALETTE = st => {   // version-switch.js переключает палитру на месте
+    stylePage = st;
+    Object.values(PALETTE).forEach(p => document.documentElement.classList.toggle('obj-pal-' + p, p === (PALETTE[st] || 'blue')));
+  };
+  if (HERE === 'frost.html') window.OBJ_PALETTE(stylePage);   // на frost.html без выбора палитры (пришли из оргструктуры) — «Синий»
   if (HERE === 'index.html') document.documentElement.classList.add('obj-grey');   // «Текущая» — стили в objects.css
   // высота карточки объекта (objects.css): «Текущая» — 129 (как в макете), «Мульт» и «Цифра» — 128; по ней сайт ставит ряды
   window.OBJ_CARD_H = HERE === 'index.html' ? 129 : 128;
@@ -473,7 +478,9 @@
   const ORG_BLOCK = { id: 'constructionFull', name: 'Тестовый блок' };
   // цвета разделов: упр. структура (офис) — голубая, структура объектов (город) — зелёная.
   // Силуэт и стрелка окрашены в цвет того раздела, куда ведут; при наведении не меняются
-  const ARROW = c => `<img class="dept-link__arrow" src="Icons/link-card/arrow-right-up${c === 'green' ? '-green' : ''}.svg" width="13" height="13" alt="">`;
+  // стрелка — та же, что Icons/link-card/arrow-right-up.svg, но цветом кнопки (currentColor): у объектов цвет палитры
+  const ARROW = () => '<svg class="dept-link__arrow" width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true">'
+    + '<path d="M10.4 1.6a1 1 0 0 1 1 1v6.5a1 1 0 1 1-2 0V5.01L3.31 11.11a1 1 0 0 1-1.42-1.42L7.99 3.6H3.9a1 1 0 1 1 0-2h6.5Z" fill="currentColor"/></svg>';
   // в упр. структуре: сайт рисует плашку-ссылку (decorateLinkDept) — у дирекций с деревом объектов меняем её
   const origDecorate = decorateLinkDept;
   decorateLinkDept = function (deptEl) {   // eslint-disable-line no-global-assign
@@ -485,7 +492,7 @@
     const go = document.createElement('button');
     go.type = 'button'; go.className = 'obj-dlink__go';
     go.title = 'Структура объектов'; go.setAttribute('aria-label', 'Структура объектов: ' + d.name);
-    go.innerHTML = ARROW('green');
+    go.innerHTML = ARROW();
     go.addEventListener('click', e => { e.stopPropagation(); openDirection(d); });
     head.replaceWith(go);
   };
@@ -499,7 +506,7 @@
     if (!plate || plate.querySelector('.obj-dlink__back')) return;
     plate.classList.add('obj-dlink-top');
     // голубая стрелка в углу — пара к зелёной на плашке упр. структуры
-    plate.insertAdjacentHTML('afterbegin', `<button type="button" class="obj-dlink__back" title="Управленческая структура" aria-label="Управленческая структура: ${name}">${ARROW('blue')}</button>`);
+    plate.insertAdjacentHTML('afterbegin', `<button type="button" class="obj-dlink__back" title="Управленческая структура" aria-label="Управленческая структура: ${name}">${ARROW()}</button>`);
     plate.querySelector('.obj-dlink__back').addEventListener('click', e => { e.stopPropagation(); openInOrg(name); });
   };
   const origBuildBack = buildTreeV2;

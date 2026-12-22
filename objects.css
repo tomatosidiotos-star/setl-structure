@@ -306,31 +306,57 @@
 #view-tree.is-objects, .obj-grey #view-tree.is-objects {
   --canvas-bg: #E8F7EE; --canvas-dot: #A3DDB8; --canvas-line: #86CF9F; --link-blue: var(--obj-green);
 }
-/* вид «Серый» (кнопка в шапке дерева, 15.12): фон, точки и линии — нейтрально-серые; зелёными остаются
-   подсветка пути и наведения, кнопки раскрытия и ссылки */
-.obj-bg-grey #view-tree.is-objects, .obj-bg-grey.obj-grey #view-tree.is-objects {
-  --canvas-bg: #F7F7F7; --canvas-dot: #D6D6D6; --canvas-line: #C2C2C2;
-}
 #view-tree.is-objects .fold-btn { border-color: #C3EAD0; box-shadow: 0 2px 8px rgba(30, 150, 80, .18); }
 #view-tree.is-objects .fold-btn:hover { background: var(--obj-green-bg); }
-/* «Мульт»: стеклянные плашки, домики, тени карточек и подсветка пути — зелёные */
-/* фон светлее, плашки чуть насыщеннее — иначе фон и плашки одной светлоты и сливаются (вариант C, 14.12) */
-.theme-frost #view-tree.is-objects { --canvas-bg: #F4FBF6; --canvas-dot: #BFE3CB; }
-.theme-frost #view-tree.is-objects .card-v2-multi__dept {
-  background: linear-gradient(175deg, rgba(212, 241, 222, .9) 0%, rgba(184, 229, 201, .78) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -2px 0 rgba(120, 195, 150, .55); color: #164A2E;
+/* «Мульт» на объектах — три палитры (2026-12: зелёный Мульт заказчику не понравился). Класс на <html>
+   ставит objects.js по выбранному виду: obj-pal-blue «Синий» (цвета упр. структуры), obj-pal-violet
+   «Фиолетовый», obj-pal-sand «Песочный». Палитра — переменные; правила ниже их только читают.
+   --obj-green / --obj-green-bg — акцент раздела объектов (ссылки, подсветка пути, наведение, стрелка перехода) */
+html.theme-frost.obj-pal-blue {
+  --obj-green: #3C83F6; --obj-green-bg: #E0EBFE;
+  --op-bg: #E7F4FF; --op-dot: #A1D4FF; --op-line: #83BFFC;
+  --op-plate-a: rgba(222, 238, 255, .78); --op-plate-b: rgba(200, 224, 252, .62); --op-plate-edge: rgba(150, 190, 236, .5); --op-plate-text: #1C3D7A;
+  --op-hover-a: rgba(208, 230, 255, .9); --op-hover-b: rgba(186, 216, 252, .8);
+  --op-roof: #5B8FDB; --op-shadow: #1789BE; --op-edge-a: #D6E6F8; --op-edge-b: #AFC9EA;
+  --op-wall-a: #EEF5FF; --op-wall-b: #C9DDF8; --op-wall2-a: #DCEAFE; --op-wall2-b: #B4CEF3; --op-door: #7FA8E6;
+  --op-glow: rgba(60, 131, 246, .55); --op-fold-border: #CFE6FD; --op-fold-shadow: rgba(40, 110, 220, .18);
 }
-.theme-frost #view-tree.is-objects [stroke="#5B8FDB"] { stroke: #4FAE74; }
-.theme-frost #view-tree.is-objects [fill="#5B8FDB"] { fill: #4FAE74; }
-.theme-frost #view-tree.is-objects [fill="#1789BE"] { fill: #1E8F55; }
-.theme-frost #view-tree.is-objects [stop-color="#D6E6F8"] { stop-color: #D3EEDD; }   /* толщина карточки снизу */
-.theme-frost #view-tree.is-objects [stop-color="#AFC9EA"] { stop-color: #A9D9BA; }
-.theme-frost #view-tree.is-objects [stop-color="#EEF5FF"] { stop-color: #EEFAF2; }   /* стены и двери домиков */
-.theme-frost #view-tree.is-objects [stop-color="#C9DDF8"] { stop-color: #C4E8D1; }
-.theme-frost #view-tree.is-objects [stop-color="#DCEAFE"] { stop-color: #DAF2E2; }
-.theme-frost #view-tree.is-objects [stop-color="#B4CEF3"] { stop-color: #AEDDBF; }
-.theme-frost #view-tree.is-objects [fill="#7FA8E6"] { fill: #7CC497; }
-.theme-frost #view-tree.is-objects #tree-svg .fr-hot { stroke: var(--obj-green) !important; filter: drop-shadow(0 0 4px rgba(39, 168, 95, .55)); }
+html.theme-frost.obj-pal-violet {
+  --obj-green: #7357D9; --obj-green-bg: #ECE7FC;
+  --op-bg: #F4F1FD; --op-dot: #CFC4F5; --op-line: #B3A3EE;
+  --op-plate-a: rgba(234, 228, 253, .9); --op-plate-b: rgba(214, 202, 249, .78); --op-plate-edge: rgba(160, 140, 225, .55); --op-plate-text: #33216E;
+  --op-hover-a: rgba(222, 212, 251, .95); --op-hover-b: rgba(198, 182, 245, .88);
+  --op-roof: #8B72E0; --op-shadow: #5B3FC4; --op-edge-a: #E3DCFA; --op-edge-b: #C6B8F1;
+  --op-wall-a: #F5F2FE; --op-wall-b: #DAD1F7; --op-wall2-a: #E7E0FC; --op-wall2-b: #C4B6F0; --op-door: #A794EC;
+  --op-glow: rgba(115, 87, 217, .55); --op-fold-border: #DCD3F8; --op-fold-shadow: rgba(100, 70, 200, .18);
+}
+html.theme-frost.obj-pal-sand {
+  --obj-green: #B07A22; --obj-green-bg: #F7EBD4;
+  --op-bg: #FBF7EF; --op-dot: #E6D3AE; --op-line: #D8BC88;
+  --op-plate-a: rgba(250, 238, 214, .92); --op-plate-b: rgba(240, 220, 182, .8); --op-plate-edge: rgba(205, 165, 100, .55); --op-plate-text: #553A10;
+  --op-hover-a: rgba(246, 228, 192, .95); --op-hover-b: rgba(232, 204, 154, .88);
+  --op-roof: #CF9A47; --op-shadow: #9A6A1E; --op-edge-a: #F3E5C8; --op-edge-b: #E2C793;
+  --op-wall-a: #FDF9F0; --op-wall-b: #F0DEB9; --op-wall2-a: #F8EEDA; --op-wall2-b: #E8CF9E; --op-door: #DDB374;
+  --op-glow: rgba(176, 122, 34, .5); --op-fold-border: #ECD9B4; --op-fold-shadow: rgba(160, 110, 30, .18);
+}
+.theme-frost #view-tree.is-objects { --canvas-bg: var(--op-bg); --canvas-dot: var(--op-dot); --canvas-line: var(--op-line); }
+.theme-frost #view-tree.is-objects .card-v2-multi__dept {
+  background: linear-gradient(175deg, var(--op-plate-a) 0%, var(--op-plate-b) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -2px 0 var(--op-plate-edge); color: var(--op-plate-text);
+}
+.theme-frost #view-tree.is-objects .fold-btn { border-color: var(--op-fold-border); box-shadow: 0 2px 8px var(--op-fold-shadow); }
+/* домики и толщина карточек: theme-frost.js рисует их голубыми — перекрашиваем по атрибутам */
+.theme-frost #view-tree.is-objects [stroke="#5B8FDB"] { stroke: var(--op-roof); }
+.theme-frost #view-tree.is-objects [fill="#5B8FDB"] { fill: var(--op-roof); }
+.theme-frost #view-tree.is-objects [fill="#1789BE"] { fill: var(--op-shadow); }
+.theme-frost #view-tree.is-objects [stop-color="#D6E6F8"] { stop-color: var(--op-edge-a); }   /* толщина карточки снизу */
+.theme-frost #view-tree.is-objects [stop-color="#AFC9EA"] { stop-color: var(--op-edge-b); }
+.theme-frost #view-tree.is-objects [stop-color="#EEF5FF"] { stop-color: var(--op-wall-a); }   /* стены и двери домиков */
+.theme-frost #view-tree.is-objects [stop-color="#C9DDF8"] { stop-color: var(--op-wall-b); }
+.theme-frost #view-tree.is-objects [stop-color="#DCEAFE"] { stop-color: var(--op-wall2-a); }
+.theme-frost #view-tree.is-objects [stop-color="#B4CEF3"] { stop-color: var(--op-wall2-b); }
+.theme-frost #view-tree.is-objects [fill="#7FA8E6"] { fill: var(--op-door); }
+.theme-frost #view-tree.is-objects #tree-svg .fr-hot { stroke: var(--obj-green) !important; filter: drop-shadow(0 0 4px var(--op-glow)); }
 .theme-frost #view-tree.is-objects .fr-dots .fr-dot-hot { fill: var(--obj-green); }
 /* «Цифра»: серый фон вместо холодно-сиреневого, зеленоватые линии и порты, плашки и кнопки */
 .theme-digital #view-tree.is-objects .canvas-wrapper {
@@ -356,7 +382,7 @@
 #view-tree.is-objects .card-v2-mh__body:hover .card-v2__name,
 #view-tree.is-objects .card-v2-mh__body:hover .card-v2__role { color: var(--obj-green); }
 .theme-frost #view-tree.is-objects .card-v2-multi__dept:hover {
-  background: linear-gradient(175deg, rgba(196, 236, 210, .95) 0%, rgba(164, 218, 184, .88) 100%) !important;   /* на тон гуще обычной */
+  background: linear-gradient(175deg, var(--op-hover-a) 0%, var(--op-hover-b) 100%) !important;   /* на тон гуще обычной */
 }
 .theme-digital #view-tree.is-objects .card-v2-multi__dept:hover {
   background: linear-gradient(175deg, #D6F3E0, #BEE8CD);
@@ -368,7 +394,7 @@ html .card-v2-multi__dept--link.obj-dlink:has(.obj-dlink__go:hover) { background
 /* дерево объектов: наведение на стрелку — плашка голубая (ведёт в упр. структуру) */
 html #view-tree.is-objects .card-v2-multi__dept.obj-dlink-top:has(.obj-dlink__back:hover) { background: #e0ebfe !important; }
 /* «Мульт» и «Цифра» — те же цвета, но градиентом, как их обычные плашки */
-html.theme-frost .card-v2-multi__dept--link.obj-dlink:has(.obj-dlink__go:hover) { background: linear-gradient(175deg, rgba(212, 243, 223, .9) 0%, rgba(184, 230, 200, .8) 100%) !important; }
+html.theme-frost .card-v2-multi__dept--link.obj-dlink:has(.obj-dlink__go:hover) { background: linear-gradient(175deg, var(--op-hover-a) 0%, var(--op-hover-b) 100%) !important; }
 html.theme-digital .card-v2-multi__dept--link.obj-dlink:has(.obj-dlink__go:hover) { background: linear-gradient(175deg, #D6F3E0, #BEE8CD) !important; }
 html.theme-frost #view-tree.is-objects .card-v2-multi__dept.obj-dlink-top:has(.obj-dlink__back:hover) { background: linear-gradient(175deg, rgba(208, 230, 255, .9) 0%, rgba(186, 216, 252, .8) 100%) !important; }
 html.theme-digital #view-tree.is-objects .card-v2-multi__dept.obj-dlink-top:has(.obj-dlink__back:hover) { background: linear-gradient(175deg, #D4E4FD, #BDD3FA) !important; }
@@ -381,6 +407,8 @@ html.theme-digital #view-tree.is-objects .card-v2-multi__dept.obj-dlink-top:has(
   display: grid; place-items: center; margin: 0; padding: 0; border: none; background: none; cursor: pointer; border-radius: 6px;
 }
 .obj-dlink__go .dept-link__arrow, .obj-dlink__back .dept-link__arrow { width: 11px; height: 11px; transition: transform .2s ease; }
+.obj-dlink__go { color: var(--obj-green); }   /* в объекты — цвет раздела объектов (в «Мульте» — по палитре) */
+.obj-dlink__back { color: #3C83F6; }          /* в упр. структуру — голубая */
 .obj-dlink__go:hover .dept-link__arrow, .obj-dlink__back:hover .dept-link__arrow { transform: translate(1.5px, -1.5px); }
 .obj-dlink__go:focus-visible, .obj-dlink__back:focus-visible { outline: 2px solid rgba(60,131,246,.5); outline-offset: 0; }
 

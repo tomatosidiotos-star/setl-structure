@@ -17,8 +17,9 @@
   // между ними переключаемся на месте, без перезагрузки (удобно сравнивать на показе)
   const OBJ_VERSIONS = [
     { title: 'Зелёная', file: 'index.html', style: 'index.html' },   // основной сайт
-    { title: 'Мульт', file: 'frost.html', style: 'frost.html' },
-    { title: 'Серый', file: 'index.html', style: 'grey' },
+    { title: 'Синий', file: 'frost.html', style: 'frost.html' },      // «Мульт» в трёх палитрах (objects.js, objects.css)
+    { title: 'Фиолетовый', file: 'frost.html', style: 'frost-violet' },
+    { title: 'Песочный', file: 'frost.html', style: 'frost-sand' },
   ];
   const OBJ_KEY = 'setl-objects-style';
   const here = location.pathname.split('/').pop() || 'index.html';   // корень сайта (/setl-structure/) — это index.html
@@ -82,8 +83,8 @@
   if (OBJ_VERSIONS.some(v => v.file === here)) {
     let saved = null;
     try { saved = localStorage.getItem(OBJ_KEY); } catch (e) { /* без хранилища — по странице */ }
-    // вид этой страницы: на основном сайте — «Серый», если выбран он, иначе «Зелёная»
-    let cur = here === 'index.html' && saved === 'grey' ? 'grey' : here;
+    // вид этой страницы: на frost.html — сохранённая палитра Мульта (по умолчанию «Синий»), на основном — «Зелёная»
+    let cur = here === 'frost.html' && OBJ_VERSIONS.some(v => v.file === here && v.style === saved) ? saved : here;
     const box = document.createElement('div');
     box.className = 'ver-switch ver-switch--obj';
     box.setAttribute('role', 'group');
@@ -95,8 +96,8 @@
         if (v.style === cur) return;
         try { localStorage.setItem(OBJ_KEY, v.style); } catch (e) { /* не запомнилось — не страшно */ }
         if (v.file !== here) { location.href = v.file + location.search + location.hash; return; }
-        cur = v.style;   // «Зелёная» ↔ «Серый» — на месте
-        document.documentElement.classList.toggle('obj-bg-grey', cur === 'grey');
+        cur = v.style;   // палитры Мульта — на месте
+        if (window.OBJ_PALETTE) window.OBJ_PALETTE(cur);
         sync();
       });
       box.appendChild(b);
