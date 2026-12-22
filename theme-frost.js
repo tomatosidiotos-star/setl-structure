@@ -97,7 +97,7 @@
     const face = owner.querySelector(':scope > .fr-face');
     // листы видны только снаружи силуэта карточки (маска «всё, кроме карточки») — так они выходят
     // из-за папки одинаково во всех браузерах (Safari рисовал их поверх стекла)
-    const W = owner.offsetWidth, H = owner.offsetHeight, P = 40;
+    const W = owner.offsetWidth, H = owner.offsetHeight, P = 120;   // запас маски — листы веером взлетают высоко над карточкой
     const inv = encodeURIComponent(`<svg xmlns="${SVGNS}" width="${W + 2 * P}" height="${H + 2 * P}"><defs><mask id="m">`
       + `<rect width="100%" height="100%" fill="#fff"/><g transform="translate(${P},${P})" fill="#000">${pieces(owner)}</g></mask></defs>`
       + `<rect width="100%" height="100%" fill="#000" mask="url(#m)"/></svg>`);
@@ -105,16 +105,88 @@
       const o = offsetIn(s, owner), box = document.createElement('div');
       const x = o.x + s.offsetWidth - 64, y = o.y + 54;   // правый край листов — у правого края карточки; в покое — за ней
       box.className = 'fr-sheets';
-      box.style.left = x + 'px'; box.style.top = (y - 80) + 'px'; box.style.paddingTop = '80px';   // запас сверху — место, куда листы выезжают
+      // запас вокруг (UP сверху, SIDE по бокам) — место, куда листы вылетают веером: маска режет по границе блока
+      const UP = 140, SIDE = 60;
+      box.style.left = (x - SIDE) + 'px'; box.style.top = (y - UP) + 'px';
+      box.style.paddingTop = UP + 'px'; box.style.paddingLeft = box.style.paddingRight = SIDE + 'px';
       box.style.webkitMaskImage = box.style.maskImage = `url("data:image/svg+xml,${inv}")`;
-      box.style.webkitMaskPosition = box.style.maskPosition = `${-x - P}px ${-(y - 80) - P}px`;
+      box.style.webkitMaskPosition = box.style.maskPosition = `${-(x - SIDE) - P}px ${-(y - UP) - P}px`;
       box.style.webkitMaskSize = box.style.maskSize = `${W + 2 * P}px ${H + 2 * P}px`;
       box.style.webkitMaskRepeat = box.style.maskRepeat = 'no-repeat';
-      box.innerHTML = '<i class="fr-sheet fr-sheet--2"></i><i class="fr-sheet fr-sheet--1"></i>';
+      box.innerHTML = '<i class="fr-sheet fr-sheet--4"></i><i class="fr-sheet fr-sheet--3"></i><i class="fr-sheet fr-sheet--2"></i><i class="fr-sheet fr-sheet--1"></i>';
       owner.insertBefore(box, face);   // перед лицевой стороной в DOM — значит, под ней
     });
     trigger.addEventListener('pointerenter', () => owner.classList.add('fr-peek'));
     trigger.addEventListener('pointerleave', () => owner.classList.remove('fr-peek'));
+    setlik(owner, trigger);
+  }
+
+  /* ---------- Сетлик: время от времени при наведении выглядывает из-за верхнего края карточки ---------- */
+  // три картинки по очереди в случайном порядке; w — ширина, vis — сколько видно над краем, at — доля ширины
+  // карточки (у левого края: в середину верха приходит линия, справа — листы), move — как появляется. ?setlik=1 — выглядывает при каждом наведении (для показа)
+  const SETLIK = [
+    { src: 'Photos/setlik/fireworks.png', w: 84, vis: 74, at: .04, move: 'pop' },
+    { src: 'Photos/setlik/book.png', w: 96, vis: 50, at: .03, move: 'peek' },
+    { src: 'Photos/setlik/hero.png', w: 112, vis: 66, at: .03, move: 'fly' },
+  ];
+  const SETLIK_ALWAYS = new URLSearchParams(location.search).get('setlik') === '1';
+  const SETLIK_CHANCE = .25, SETLIK_MAX_GAP = 6;   // в среднем каждое 4-е наведение, но не реже каждого 6-го
+  const SL_SIDE = 60;
+  let setlikGap = 0, setlikLast = -1;
+  const SL_OUT = { duration: 380, easing: 'cubic-bezier(.5, 0, .75, .4)', fill: 'forwards' };
+  const SL_IN = {
+    pop: d => [{ transform: `translateY(${d}px) scale(.8)` }, { transform: 'translateY(-14px) scale(1.06) rotate(-5deg)', offset: .55 },
+      { transform: 'translateY(4px) scale(.98) rotate(3deg)', offset: .78 }, { transform: 'translateY(0) rotate(-1deg)' }],
+    peek: d => [{ transform: `translateY(${d}px)` }, { transform: 'translateY(-6px) rotate(-3deg)', offset: .6 },
+      { transform: 'translateY(0) rotate(2deg)', offset: .82 }, { transform: 'translateY(0) rotate(0)' }],
+    fly: d => [{ transform: `translate(-40px, ${d}px) rotate(18deg)` }, { transform: 'translate(10px, -18px) rotate(-8deg)', offset: .6 },
+      { transform: 'translate(-3px, 3px) rotate(2deg)', offset: .82 }, { transform: 'translate(0, 0) rotate(-3deg)' }],
+  };
+  function setlik(owner, trigger) {
+    let box = null, img = null, shown = false;
+    const build = () => {
+      const face = owner.querySelector(':scope > .fr-face');
+      const W = owner.offsetWidth, H = owner.offsetHeight, P = 140;
+      const inv = encodeURIComponent(`<svg xmlns="${SVGNS}" width="${W + 2 * P}" height="${H + 2 * P}"><defs><mask id="m">`
+        + `<rect width="100%" height="100%" fill="#fff"/><g transform="translate(${P},${P})" fill="#000">${pieces(owner)}</g></mask></defs>`
+        + `<rect width="100%" height="100%" fill="#000" mask="url(#m)"/></svg>`);
+      box = document.createElement('div');
+      box.className = 'fr-setlik';
+      // полоса над верхним краем: 130px вверх и 120px внутрь карточки (там Сетлик прячется, маска его скрывает),
+      // по бокам на SL_SIDE шире карточки — маска режет по границе блока, а Сетлик выходит за левый край
+      box.style.left = -SL_SIDE + 'px'; box.style.top = '-130px'; box.style.width = (W + 2 * SL_SIDE) + 'px'; box.style.height = '250px';
+      box.style.webkitMaskImage = box.style.maskImage = `url("data:image/svg+xml,${inv}")`;
+      box.style.webkitMaskPosition = box.style.maskPosition = `${SL_SIDE - P}px ${130 - P}px`;
+      box.style.webkitMaskSize = box.style.maskSize = `${W + 2 * P}px ${H + 2 * P}px`;
+      box.style.webkitMaskRepeat = box.style.maskRepeat = 'no-repeat';
+      img = document.createElement('img'); img.alt = ''; img.decoding = 'async';
+      box.appendChild(img);
+      owner.insertBefore(box, face);
+    };
+    trigger.addEventListener('pointerenter', () => {
+      setlikGap++;
+      if (!SETLIK_ALWAYS && Math.random() > SETLIK_CHANCE && setlikGap < SETLIK_MAX_GAP) return;
+      setlikGap = 0;
+      let k = Math.floor(Math.random() * SETLIK.length);
+      if (k === setlikLast) k = (k + 1) % SETLIK.length;   // не одна и та же картинка подряд
+      setlikLast = k;
+      const s = SETLIK[k];
+      if (!box) build();
+      img.src = s.src; img.style.width = s.w + 'px';
+      img.style.left = Math.round(SL_SIDE + owner.offsetWidth * s.at) + 'px';
+      img.style.top = (130 - s.vis) + 'px';   // в покое над краем видно vis px
+      img.dataset.vis = s.vis;
+      img.getAnimations().forEach(a => a.cancel());
+      img.style.opacity = 1; shown = true; owner.classList.add('fr-setlik-on');
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      img.animate(SL_IN[s.move](s.vis + 10), { duration: 760, easing: 'cubic-bezier(.25, .8, .35, 1)', fill: 'forwards' });
+    });
+    trigger.addEventListener('pointerleave', () => {
+      if (!shown) return;
+      shown = false; owner.classList.remove('fr-setlik-on');
+      const a = img.animate([{ transform: getComputedStyle(img).transform }, { transform: `translateY(${+img.dataset.vis + 10}px)` }], SL_OUT);
+      a.onfinish = () => { if (!shown) img.style.opacity = 0; };
+    });
   }
 
   /* ---------- Домики (дерево объектов): при наведении «вырастают» из-за верхнего края карточки ---------- */
@@ -156,6 +228,7 @@
     owner.insertBefore(box, face);
     owner.addEventListener('pointerenter', () => owner.classList.add('fr-peek'));
     owner.addEventListener('pointerleave', () => owner.classList.remove('fr-peek'));
+    setlik(owner, owner);
   }
 
   /* ---------- Непрозрачные точки на концах линий ---------- */

@@ -149,6 +149,8 @@
 .theme-frost .fr-peek > .fr-houses .fr-house:nth-child(2) { transition-delay: .07s; }
 .theme-frost .fr-peek > .fr-houses .fr-house:nth-child(3) { transition-delay: .14s; }
 .theme-frost .fr-peek > .fr-houses .fr-house:nth-child(4) { transition-delay: .21s; }
+/* выглядывает Сетлик (theme-frost.js) — два левых домика остаются за карточкой, чтобы не наползали на него */
+.theme-frost .fr-setlik-on.fr-peek > .fr-houses .fr-house:nth-of-type(-n+2) { transform: translateY(105%); }
 @media (prefers-reduced-motion: reduce) { .theme-frost .fr-house, .theme-frost .fr-peek > .fr-houses .fr-house { transition: none; } }
 
 /* ---------- Версия 3: «Город-баннер» — карточка-баннер, слева крупная надпись, справа белый город (рендер) ----------
