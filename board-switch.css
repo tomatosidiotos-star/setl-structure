@@ -4,13 +4,12 @@
   display: inline; padding: 0; border: none; background: none; cursor: pointer; text-align: left;
   font: inherit; color: inherit; line-height: inherit;
 }
-/* стрелка — в розовом квадрате, как кнопка «назад» слева: видно, что это кнопка */
+/* стрелка — просто чёрная иконка без подложки (кнопок в шапке и так много); при наведении — серее */
 .tv-board__chev {
-  display: inline-block; vertical-align: -3px; margin-left: 12px; box-sizing: content-box;
-  width: 18px; height: 18px; padding: 6px; border-radius: 6px;
-  background: #fdf0f0; color: #e2221c; transition: background .15s, transform .2s;
+  display: inline-block; vertical-align: -1px; margin-left: 8px;
+  width: 24px; height: 24px; color: var(--black); transition: opacity .15s, transform .2s;
 }
-.tv-board:hover .tv-board__chev, .tv-board:focus-visible .tv-board__chev { background: #fad8d8; }
+.tv-board:hover .tv-board__chev, .tv-board:focus-visible .tv-board__chev { opacity: .55; }
 .tv-board[aria-expanded="true"] .tv-board__chev { transform: rotate(180deg); }
 .tv-board:focus-visible { outline: none; }
 
