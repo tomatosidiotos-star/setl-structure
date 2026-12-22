@@ -187,7 +187,7 @@
 
 /* ---------- Дерево объектов: ЖК — урезанная карточка, РП — широкая карточка с плашками очередей ---------- */
 /* ЖК: плашка — название, под ним мелко застройщик и счёт очередей; снизу ответственный за ЖК (нет — «Не назначен») */
-#view-tree.is-objects .obj-jk .card-v2-multi__dept-wrap { border-radius: 20px; height: auto; min-height: 64px; }
+#view-tree.is-objects .obj-jk .card-v2-multi__dept-wrap { border-radius: 20px 20px 0 0; height: auto; min-height: 64px; }   /* низ — встык со строкой ответственного: «Мульт» собирает силуэт из кусков, скруглённый низ давал выемки по бокам */
 #view-tree.is-objects .obj-jk .card-v2-multi__dept { flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; }
 .obj-jk__sub { font-family: var(--f-text, inherit); font-weight: 400; font-size: 7.5px; line-height: 1.3; opacity: .6; }
 /* ряд ЖК — карточка внизу ячейки ряда (как низкие карточки сайта): линии сверху длиннее, снизу — обычные */
