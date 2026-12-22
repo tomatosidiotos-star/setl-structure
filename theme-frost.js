@@ -86,6 +86,16 @@
     root.classList.add('fr-done');
   }
 
+  /* ---------- Маска «всё, кроме карточки»: то, что выглядывает из-за карточки (листы, домики, Сетлик) ---------- */
+  // P — запас вокруг карточки. Дырка на 2px меньше силуэта: края маски и лицевой стороны сглажены, и без
+  // нахлёста между ними при увеличении просвечивала полоска фона; нахлёст закрыт лицевой стороной
+  function outside(owner, W, H, P) {
+    return encodeURIComponent(`<svg xmlns="${SVGNS}" width="${W + 2 * P}" height="${H + 2 * P}"><defs>`
+      + `<filter id="e" x="0" y="0" width="100%" height="100%"><feMorphology operator="dilate" radius="2"/></filter><mask id="m">`
+      + `<g filter="url(#e)"><rect width="100%" height="100%" fill="#fff"/><g transform="translate(${P},${P})" fill="#000">${pieces(owner)}</g></g></mask></defs>`
+      + `<rect width="100%" height="100%" fill="#000" mask="url(#m)"/></svg>`);
+  }
+
   /* ---------- Листы в папке: при наведении из-за выреза (угла папки) выглядывают уголки листов ---------- */
   // owner — карточка или под-карточка наборной; trigger — на что наводим; листы — за матовой лицевой стороной
   function sheets(owner, trigger) {
@@ -98,9 +108,7 @@
     // листы видны только снаружи силуэта карточки (маска «всё, кроме карточки») — так они выходят
     // из-за папки одинаково во всех браузерах (Safari рисовал их поверх стекла)
     const W = owner.offsetWidth, H = owner.offsetHeight, P = 120;   // запас маски — листы веером взлетают высоко над карточкой
-    const inv = encodeURIComponent(`<svg xmlns="${SVGNS}" width="${W + 2 * P}" height="${H + 2 * P}"><defs><mask id="m">`
-      + `<rect width="100%" height="100%" fill="#fff"/><g transform="translate(${P},${P})" fill="#000">${pieces(owner)}</g></mask></defs>`
-      + `<rect width="100%" height="100%" fill="#000" mask="url(#m)"/></svg>`);
+    const inv = outside(owner, W, H, P);
     own.forEach(s => {
       const o = offsetIn(s, owner), box = document.createElement('div');
       const x = o.x + s.offsetWidth - 64, y = o.y + 54;   // правый край листов — у правого края карточки; в покое — за ней
@@ -147,9 +155,7 @@
     const build = () => {
       const face = owner.querySelector(':scope > .fr-face');
       const W = owner.offsetWidth, H = owner.offsetHeight, P = 140;
-      const inv = encodeURIComponent(`<svg xmlns="${SVGNS}" width="${W + 2 * P}" height="${H + 2 * P}"><defs><mask id="m">`
-        + `<rect width="100%" height="100%" fill="#fff"/><g transform="translate(${P},${P})" fill="#000">${pieces(owner)}</g></mask></defs>`
-        + `<rect width="100%" height="100%" fill="#000" mask="url(#m)"/></svg>`);
+      const inv = outside(owner, W, H, P);
       box = document.createElement('div');
       box.className = 'fr-setlik';
       // полоса над верхним краем: 130px вверх и 120px внутрь карточки (там Сетлик прячется, маска его скрывает),
@@ -211,9 +217,7 @@
   function houses(owner) {
     const face = owner.querySelector(':scope > .fr-face');
     const W = owner.offsetWidth, H = owner.offsetHeight, P = 70, UP = 60, c = 'frh' + (++uid);   // P > UP — маска покрывает всю полосу над карточкой
-    const inv = encodeURIComponent(`<svg xmlns="${SVGNS}" width="${W + 2 * P}" height="${H + 2 * P}"><defs><mask id="m">`
-      + `<rect width="100%" height="100%" fill="#fff"/><g transform="translate(${P},${P})" fill="#000">${pieces(owner)}</g></mask></defs>`
-      + `<rect width="100%" height="100%" fill="#000" mask="url(#m)"/></svg>`);
+    const inv = outside(owner, W, H, P);
     const box = document.createElement('div');
     box.className = 'fr-houses';
     // полоса над верхним краем карточки (+12px внутрь — там дома прячутся в покое, маска их скрывает)
