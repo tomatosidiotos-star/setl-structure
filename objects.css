@@ -362,29 +362,28 @@
   background: linear-gradient(175deg, #D6F3E0, #BEE8CD);
   box-shadow: inset 0 0 12px rgba(255, 255, 255, .8), inset 0 0 0 1.2px rgba(255, 255, 255, .9), 0 8px 18px -8px rgba(40, 150, 90, .35);
 }
-/* упр. структура: плашка дирекции — серая (без рамки), сверху зелёный город + зелёная стрелка → объекты */
+/* упр. структура: плашка дирекции — серая (без рамки), в углу зелёная стрелка → объекты */
 .card-v2-multi__dept--link.obj-dlink { box-shadow: none; }
 .card-v2-multi__dept--link.obj-dlink:hover { background: #e0ebfe; }
 html .card-v2-multi__dept--link.obj-dlink:has(.obj-dlink__go:hover) { background: var(--obj-green-bg) !important; }
-/* дерево объектов: наведение на офис — плашка голубая (ведёт в упр. структуру) */
+/* дерево объектов: наведение на стрелку — плашка голубая (ведёт в упр. структуру) */
 html #view-tree.is-objects .card-v2-multi__dept.obj-dlink-top:has(.obj-dlink__back:hover) { background: #e0ebfe !important; }
 /* «Мульт» и «Цифра» — те же цвета, но градиентом, как их обычные плашки */
 html.theme-frost .card-v2-multi__dept--link.obj-dlink:has(.obj-dlink__go:hover) { background: linear-gradient(175deg, rgba(212, 243, 223, .9) 0%, rgba(184, 230, 200, .8) 100%) !important; }
 html.theme-digital .card-v2-multi__dept--link.obj-dlink:has(.obj-dlink__go:hover) { background: linear-gradient(175deg, #D6F3E0, #BEE8CD) !important; }
 html.theme-frost #view-tree.is-objects .card-v2-multi__dept.obj-dlink-top:has(.obj-dlink__back:hover) { background: linear-gradient(175deg, rgba(208, 230, 255, .9) 0%, rgba(186, 216, 252, .8) 100%) !important; }
 html.theme-digital #view-tree.is-objects .card-v2-multi__dept.obj-dlink-top:has(.obj-dlink__back:hover) { background: linear-gradient(175deg, #D4E4FD, #BDD3FA) !important; }
+/* переход — одна стрелка в правом верхнем углу плашки (без города и офиса — 2026-12); у текста справа место под неё */
+.card-v2-multi__dept.obj-dlink, html #view-tree.is-objects .card-v2-multi__dept.obj-dlink-top { position: relative; padding-right: 26px; }   /* html… — сильнее отступов плашек «Зелёной»/«Серого» */
+.card-v2-multi__dept--link.obj-dlink { flex-direction: row; align-items: center; padding: 14px 26px 14px 14px; }
+.card-v2-multi__dept--link.obj-dlink .card-v2-multi__dept-text { -webkit-line-clamp: 3; }
 .obj-dlink__go, .obj-dlink__back {
-  display: flex; align-items: flex-start; justify-content: space-between; width: 100%; height: 18px; flex-shrink: 0;
-  margin: 0; padding: 0; border: none; background: none; cursor: pointer; border-radius: 8px 8px 0 0;
+  position: absolute; top: 5px; right: 5px; z-index: 1; width: 22px; height: 22px;
+  display: grid; place-items: center; margin: 0; padding: 0; border: none; background: none; cursor: pointer; border-radius: 6px;
 }
-.obj-dlink__go:focus-visible, .obj-dlink__back:focus-visible { outline: 2px solid rgba(60,131,246,.5); outline-offset: 2px; }
-/* дерево объектов: на плашке дирекции вверху — развёртка офиса (голубая) + голубая стрелка → упр. структура */
-.card-v2-multi__dept.obj-dlink-top { flex-direction: column; align-items: stretch; justify-content: center; gap: 6px; }
-/* подложка растёт под строку офиса + название до 3 строк (у дирекций длинные названия; иначе в «Мульте» и «Цифре» обрезалось) */
-#view-tree.is-objects .card-v2-multi__dept-wrap:has(.obj-dlink-top) { height: auto; min-height: 64px; display: flex; flex-direction: column; }
-.obj-grey #view-tree.is-objects .card-v2-multi__dept-wrap:has(.obj-dlink-top) { min-height: 76px; }
-#view-tree.is-objects .card-v2-multi__dept.obj-dlink-top { height: auto; flex: 1 0 auto; width: 100%; box-sizing: border-box; }
-.obj-dlink__office img { left: 0; top: 0; width: 125px; height: 18px; }
+.obj-dlink__go .dept-link__arrow, .obj-dlink__back .dept-link__arrow { width: 11px; height: 11px; transition: transform .2s ease; }
+.obj-dlink__go:hover .dept-link__arrow, .obj-dlink__back:hover .dept-link__arrow { transform: translate(1.5px, -1.5px); }
+.obj-dlink__go:focus-visible, .obj-dlink__back:focus-visible { outline: 2px solid rgba(60,131,246,.5); outline-offset: 0; }
 
 /* ---------- Поиск по объектам (objects-search.js, п. 14): значок объекта — зелёный, как раздел ---------- */
 .gs-ava.obj-gs-ava { background: var(--obj-green-bg, #DDF3E4); color: var(--obj-green, #27A85F); }

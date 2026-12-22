@@ -463,10 +463,10 @@
   // для модалок объектов (objects-modals.js): переход к объекту другой дирекции и к странице объектов
   window.OBJ_UI = { openDirection: (dirId, name) => { const d = DIRS.find(x => x.id === dirId); if (d) openDirection(d, name); }, openObjectsPage, DIRS, focus: focusObject };
   /* ---------- Переход между упр. структурой и структурой объектов (встреча 09.12, п. 12) ----------
-     Как у заказчика на живом портале: плашка дирекции в упр. структуре — обычная серая; сверху на ней город
-     со стрелкой в кружке — отдельная кнопка «Структура объектов». Клик по городу со стрелкой — дерево объектов
-     дирекции, по остальной плашке — модалка подразделения, как раньше. Обратно — такая же кнопка
-     (развёртка офиса + стрелка) на плашке дирекции вверху дерева объектов: ведёт в «Тестовый блок», дирекция — в центре
+     Плашка дирекции в упр. структуре — обычная серая; в правом верхнем углу — зелёная стрелка, отдельная кнопка
+     «Структура объектов» (2026-12: город над названием убран — заказчику не нравился, стрелка тише). Клик по стрелке —
+     дерево объектов дирекции, по остальной плашке — модалка подразделения, как раньше. Обратно — такая же голубая
+     стрелка на плашке дирекции вверху дерева объектов: ведёт в «Тестовый блок», дирекция — в центре
      и подсвечена. Пример — дирекции №1 и №2 в «Тестовом блоке» (карточка Ершова). */
   const norm = t => (t || '').replace(/\s+/g, ' ').trim();
   const dirByName = name => DIRS.find(d => d.name === norm(name));
@@ -483,9 +483,9 @@
     deptEl.classList.add('obj-dlink');
     const head = deptEl.querySelector('.dept-link__head');
     const go = document.createElement('button');
-    go.type = 'button'; go.className = 'dept-link__head obj-dlink__go';
+    go.type = 'button'; go.className = 'obj-dlink__go';
     go.title = 'Структура объектов'; go.setAttribute('aria-label', 'Структура объектов: ' + d.name);
-    go.innerHTML = `<span class="dept-link__city"><img src="Icons/link-card/skyline-green.svg" alt=""></span>${ARROW('green')}`;
+    go.innerHTML = ARROW('green');
     go.addEventListener('click', e => { e.stopPropagation(); openDirection(d); });
     head.replaceWith(go);
   };
@@ -498,9 +498,8 @@
     const plate = [...root.querySelectorAll('.card-v2-multi__dept:not(.obj-plate)')].find(p => norm(p.textContent) === name);
     if (!plate || plate.querySelector('.obj-dlink__back')) return;
     plate.classList.add('obj-dlink-top');
-    // строка над названием — пара к городу на плашке упр. структуры: развёртка офиса (голубая) + голубая стрелка
-    plate.insertAdjacentHTML('afterbegin', `<button type="button" class="obj-dlink__back" title="Открыть в управленческой структуре" aria-label="Управленческая структура: ${name}">
-      <span class="dept-link__city obj-dlink__office"><img src="Icons/link-card/office.svg" alt=""></span>${ARROW('blue')}</button>`);
+    // голубая стрелка в углу — пара к зелёной на плашке упр. структуры
+    plate.insertAdjacentHTML('afterbegin', `<button type="button" class="obj-dlink__back" title="Управленческая структура" aria-label="Управленческая структура: ${name}">${ARROW('blue')}</button>`);
     plate.querySelector('.obj-dlink__back').addEventListener('click', e => { e.stopPropagation(); openInOrg(name); });
   };
   const origBuildBack = buildTreeV2;
