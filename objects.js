@@ -403,7 +403,7 @@
             ${n === 1
               ? '<img class="obj-banner__city obj-banner__city--night" src="Photos/objects/city-night.webp" alt="" width="1521" height="856" decoding="async" loading="lazy">'
               : n === 5
-                ? '<img class="obj-banner__city obj-banner__city--color" src="Photos/objects/city-color.webp" alt="" width="1521" height="856" decoding="async" loading="lazy">'
+                ? '<img class="obj-banner__city obj-banner__city--color" src="Photos/objects/city-color.webp?v=2" alt="" width="1521" height="856" decoding="async" loading="lazy">'
                 : '<img class="obj-banner__city obj-banner__city--lights" src="Photos/objects/city-lights.webp" alt="" width="1521" height="856" decoding="async" loading="lazy">'}
           </span>
           <span class="obj-banner__title">Объекты${n === 3 ? BANNER_ARROW : ''}<br>Setl</span>
