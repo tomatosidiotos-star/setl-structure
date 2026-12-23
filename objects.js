@@ -380,12 +380,15 @@
      1 — как было: вечер, фон темнеет, проявляется ночной кадр;
      2 — без затемнения: на дневном городе зажигаются окна (слой city-lights.webp — огни из ночного кадра), надпись темнеет;
      3 — то же + стрелка, как на плашках-ссылках структуры (у надписи, на белом), при наведении сдвигается вверх-вправо;
-     4 — огни бегут волной слева направо, город чуть приближается, под надписью появляется «Смотреть объекты». */
+     4 — огни бегут волной слева направо, город чуть приближается, под надписью появляется «Смотреть объекты»;
+     5 — без огней: белый макет волной раскрашивается в натуральные цвета (city-color.webp — тот же город в цвете,
+         раскрашенный по белому рендеру и выровненный с ним), надпись темнеет. */
   const BANNER_VARS = [
     [1, 'Сейчас: вечер — фон темнеет, окна зажигаются'],
     [2, 'Без затемнения: зажигаются окна, надпись темнеет'],
     [3, 'Стрелка, как на плашках структуры: при наведении сдвигается'],
     [4, 'Огни волной: свет бежит по городу, город чуть приближается'],
+    [5, 'Оживает: белый макет волной раскрашивается в натуральные цвета'],
   ];
   const BANNER_ARROW = '<svg class="obj-banner__arrow" width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true">'
     + '<path d="M10.4 1.6a1 1 0 0 1 1 1v6.5a1 1 0 1 1-2 0V5.01L3.31 11.11a1 1 0 0 1-1.42-1.42L7.99 3.6H3.9a1 1 0 1 1 0-2h6.5Z" fill="currentColor"/></svg>';
@@ -399,7 +402,9 @@
             <img class="obj-banner__city" src="Photos/objects/city-day.webp" alt="" width="1521" height="856" decoding="async">
             ${n === 1
               ? '<img class="obj-banner__city obj-banner__city--night" src="Photos/objects/city-night.webp" alt="" width="1521" height="856" decoding="async" loading="lazy">'
-              : '<img class="obj-banner__city obj-banner__city--lights" src="Photos/objects/city-lights.webp" alt="" width="1521" height="856" decoding="async" loading="lazy">'}
+              : n === 5
+                ? '<img class="obj-banner__city obj-banner__city--color" src="Photos/objects/city-color.webp" alt="" width="1521" height="856" decoding="async" loading="lazy">'
+                : '<img class="obj-banner__city obj-banner__city--lights" src="Photos/objects/city-lights.webp" alt="" width="1521" height="856" decoding="async" loading="lazy">'}
           </span>
           <span class="obj-banner__title">Объекты${n === 3 ? BANNER_ARROW : ''}<br>Setl</span>
           ${n === 4 ? '<span class="obj-banner__more">Смотреть объекты<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M8 3l5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' : ''}

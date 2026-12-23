@@ -155,8 +155,8 @@
 
 /* ---------- Версия 3: «Город-баннер» — карточка-баннер, слева крупная надпись, справа белый город (рендер) ----------
    Сетка по макету: карточка 249 высотой, скругление 12; город 1521×856 со сдвигом 105 / −32 — край уходит за карточку.
-   Четыре варианта наведения друг под другом (objects.js, mountBanner): --v1 вечер с тёмным фоном, --v2 только огни,
-   --v3 огни + стрелка, --v4 огни волной + приближение. */
+   Пять вариантов наведения друг под другом (objects.js, mountBanner): --v1 вечер с тёмным фоном, --v2 только огни,
+   --v3 огни + стрелка, --v4 огни волной + приближение, --v5 белый макет волной становится цветным. */
 .obj-panel--banner { padding-top: 0; display: flex; flex-direction: column; gap: 24px; }   /* отступ от логотипов = 16px, как между бэк-офисом и логотипами (это gap колонки) */
 .obj-bvar__cap { margin: 0 0 8px 4px; font-size: 13px; line-height: 1.3; color: #7c7c7c; }
 .obj-banner {
@@ -201,6 +201,14 @@
   transition: --obj-wave 2.4s cubic-bezier(.35, .3, .35, 1);
 }
 .obj-banner--v4:hover .obj-banner__city--lights { --obj-wave: 100%; }
+/* 5 — белый макет волной становится цветным (тот же край маски, что у огней в 4); огней нет */
+.obj-banner__city--color {
+  --obj-wave: -25%;
+  -webkit-mask-image: linear-gradient(90deg, #000 var(--obj-wave), transparent calc(var(--obj-wave) + 22%));
+          mask-image: linear-gradient(90deg, #000 var(--obj-wave), transparent calc(var(--obj-wave) + 22%));
+  transition: --obj-wave 2.4s cubic-bezier(.35, .3, .35, 1);
+}
+.obj-banner--v5:hover .obj-banner__city--color { --obj-wave: 100%; }
 .obj-banner__more {
   position: absolute; left: 43px; top: 172px; z-index: 1; display: inline-flex; align-items: center; gap: 6px;
   font-family: var(--f-exp); font-size: 16px; line-height: 1.2; color: var(--red);
@@ -210,7 +218,7 @@
 .obj-banner--v4:hover .obj-banner__more { opacity: 1; transform: none; transition-delay: .15s; }
 .obj-banner--v4:hover .obj-banner__more svg { transform: translateX(3px); }
 @media (prefers-reduced-motion: reduce) {
-  .obj-banner::before, .obj-banner__city--night, .obj-banner__city--lights, .obj-banner__title, .obj-banner__arrow,
+  .obj-banner::before, .obj-banner__city--night, .obj-banner__city--lights, .obj-banner__city--color, .obj-banner__title, .obj-banner__arrow,
   .obj-banner__zoom, .obj-banner__more { transition: none !important; }
 }
 /* узкий экран: надпись меньше, город сдвинут — чтобы не наезжал на надпись */
