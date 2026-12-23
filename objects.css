@@ -201,14 +201,9 @@
   transition: --obj-wave 2.4s cubic-bezier(.35, .3, .35, 1);
 }
 .obj-banner--v4:hover .obj-banner__city--lights { --obj-wave: 100%; }
-/* 5 — белый макет волной становится цветным (тот же край маски, что у огней в 4); огней нет */
-.obj-banner__city--color {
-  --obj-wave: -25%;
-  -webkit-mask-image: linear-gradient(90deg, #000 var(--obj-wave), transparent calc(var(--obj-wave) + 22%));
-          mask-image: linear-gradient(90deg, #000 var(--obj-wave), transparent calc(var(--obj-wave) + 22%));
-  transition: --obj-wave 2.4s cubic-bezier(.35, .3, .35, 1);
-}
-.obj-banner--v5:hover .obj-banner__city--color { --obj-wave: 100%; }
+/* 5 — цветной кадр того же города быстро проявляется поверх белого (без волны и огней) */
+.obj-banner__city--color { opacity: 0; transition: opacity .3s ease; }
+.obj-banner--v5:hover .obj-banner__city--color { opacity: 1; }
 .obj-banner__more {
   position: absolute; left: 43px; top: 172px; z-index: 1; display: inline-flex; align-items: center; gap: 6px;
   font-family: var(--f-exp); font-size: 16px; line-height: 1.2; color: var(--red);
