@@ -376,17 +376,36 @@
 
   /* ---------- Версия 3: «Город-баннер» ----------
      Карточка-баннер: слева крупно «Объекты Setl», справа белый город (рендер, уходит за край карточки).
-     Наведение — вечер: карточка темнеет, проявляется кадр того же города с горящими окнами.
-     Клик — страница «Объекты строительства». */
+     Клик — страница «Объекты строительства». 2026-12-23: четыре варианта наведения друг под другом, для показа:
+     1 — как было: вечер, фон темнеет, проявляется ночной кадр;
+     2 — без затемнения: на дневном городе зажигаются окна (слой city-lights.webp — огни из ночного кадра), надпись темнеет;
+     3 — то же + стрелка, как на плашках-ссылках структуры (у надписи, на белом), при наведении сдвигается вверх-вправо;
+     4 — огни бегут волной слева направо, город чуть приближается, под надписью появляется «Смотреть объекты». */
+  const BANNER_VARS = [
+    [1, 'Сейчас: вечер — фон темнеет, окна зажигаются'],
+    [2, 'Без затемнения: зажигаются окна, надпись темнеет'],
+    [3, 'Стрелка, как на плашках структуры: при наведении сдвигается'],
+    [4, 'Огни волной: свет бежит по городу, город чуть приближается'],
+  ];
+  const BANNER_ARROW = '<svg class="obj-banner__arrow" width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true">'
+    + '<path d="M10.4 1.6a1 1 0 0 1 1 1v6.5a1 1 0 1 1-2 0V5.01L3.31 11.11a1 1 0 0 1-1.42-1.42L7.99 3.6H3.9a1 1 0 1 1 0-2h6.5Z" fill="currentColor"/></svg>';
   function mountBanner(panel) {
     panel.className = 'obj-panel obj-panel--banner';
-    panel.innerHTML = `
-      <button class="obj-banner" type="button" aria-label="Объекты строительства">
-        <img class="obj-banner__city" src="Photos/objects/city-day.webp" alt="" width="1521" height="856" decoding="async">
-        <img class="obj-banner__city obj-banner__city--night" src="Photos/objects/city-night.webp" alt="" width="1521" height="856" decoding="async" loading="lazy">
-        <span class="obj-banner__title">Объекты<br>Setl</span>
-      </button>`;
-    panel.querySelector('.obj-banner').addEventListener('click', openObjectsPage);
+    panel.innerHTML = BANNER_VARS.map(([n, cap]) => `
+      <div class="obj-bvar">
+        <div class="obj-bvar__cap">Вариант ${n} · ${cap}</div>
+        <button class="obj-banner obj-banner--v${n}" type="button" aria-label="Объекты строительства">
+          <span class="obj-banner__zoom">
+            <img class="obj-banner__city" src="Photos/objects/city-day.webp" alt="" width="1521" height="856" decoding="async">
+            ${n === 1
+              ? '<img class="obj-banner__city obj-banner__city--night" src="Photos/objects/city-night.webp" alt="" width="1521" height="856" decoding="async" loading="lazy">'
+              : '<img class="obj-banner__city obj-banner__city--lights" src="Photos/objects/city-lights.webp" alt="" width="1521" height="856" decoding="async" loading="lazy">'}
+          </span>
+          <span class="obj-banner__title">Объекты${n === 3 ? BANNER_ARROW : ''}<br>Setl</span>
+          ${n === 4 ? '<span class="obj-banner__more">Смотреть объекты<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M8 3l5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' : ''}
+        </button>
+      </div>`).join('');
+    panel.querySelectorAll('.obj-banner').forEach(b => b.addEventListener('click', openObjectsPage));
   }
 
   /* ---------- Страница «Объекты строительства» (версия 2): карточки дирекций, клик — дерево отдельным экраном ---------- */
