@@ -156,7 +156,7 @@
 /* ---------- Версия 3: «Город-баннер» — карточка-баннер, слева крупная надпись, справа белый город (рендер) ----------
    Сетка по макету: карточка 249 высотой, скругление 12; город 1521×856 со сдвигом 105 / −32 — край уходит за карточку.
    Пять вариантов наведения друг под другом (objects.js, mountBanner): --v1 вечер с тёмным фоном, --v2 только огни,
-   --v3 огни + стрелка, --v4 огни волной + приближение, --v5 белый макет волной становится цветным. */
+   --v3 огни + стрелка, --v4 огни волной + приближение, --v5 белый макет становится цветным, --v6 ч/б → цвет + приближение. */
 .obj-panel--banner { padding-top: 0; display: flex; flex-direction: column; gap: 24px; }   /* отступ от логотипов = 16px, как между бэк-офисом и логотипами (это gap колонки) */
 .obj-bvar__cap { margin: 0 0 8px 4px; font-size: 13px; line-height: 1.3; color: #7c7c7c; }
 .obj-banner {
@@ -204,6 +204,14 @@
 /* 5 — цветной кадр того же города быстро проявляется поверх белого (без волны и огней) */
 .obj-banner__city--color { opacity: 0; transition: opacity .3s ease; }
 .obj-banner--v5:hover .obj-banner__city--color { opacity: 1; }
+/* 6 — ч/б → цвет одной картинкой (фильтр) + плавное приближение */
+.obj-banner__city--tone {
+  filter: grayscale(1) brightness(1.12) contrast(.88);
+  transition: filter 1.1s cubic-bezier(.25, .6, .3, 1);
+}
+.obj-banner--v6:hover .obj-banner__city--tone { filter: grayscale(0) brightness(1) contrast(1); }
+.obj-banner--v6 .obj-banner__zoom { transition: transform 1.4s cubic-bezier(.2, .7, .2, 1); will-change: transform; }
+.obj-banner--v6:hover .obj-banner__zoom { transform: scale(1.04); }
 .obj-banner__more {
   position: absolute; left: 43px; top: 172px; z-index: 1; display: inline-flex; align-items: center; gap: 6px;
   font-family: var(--f-exp); font-size: 16px; line-height: 1.2; color: var(--red);
@@ -213,7 +221,7 @@
 .obj-banner--v4:hover .obj-banner__more { opacity: 1; transform: none; transition-delay: .15s; }
 .obj-banner--v4:hover .obj-banner__more svg { transform: translateX(3px); }
 @media (prefers-reduced-motion: reduce) {
-  .obj-banner::before, .obj-banner__city--night, .obj-banner__city--lights, .obj-banner__city--color, .obj-banner__title, .obj-banner__arrow,
+  .obj-banner::before, .obj-banner__city--night, .obj-banner__city--lights, .obj-banner__city--color, .obj-banner__city--tone, .obj-banner__title, .obj-banner__arrow,
   .obj-banner__zoom, .obj-banner__more { transition: none !important; }
 }
 /* узкий экран: надпись меньше, город сдвинут — чтобы не наезжал на надпись */
