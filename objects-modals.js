@@ -5,7 +5,7 @@
    Сверху — главные (встреча 15.12), ниже команда, служебное — в конце:
    — очередь: наименование и штаб → руководитель(и) проекта → руководитель подготовки проекта →
      начальник строительства (ДГП) → команда (без главных) → адм. помощники дирекции → место в структуре;
-   — ЖК: наименование, застройщик и штаб → ответственный за ЖК (нет — «Не назначен») → очереди и соцобъекты
+   — ЖК: наименование, застройщик и штаб → куратор объекта (нет — «Не назначен») → очереди и соцобъекты
      плитками → команда всех очередей без повторов и без ответственного (разные должности на разных очередях —
      несколько строк в одной карточке) → адм. помощники дирекции → место в структуре.
      Руководителя дирекции в карточке ЖК нет отдельным разделом — он в «Месте в структуре».
@@ -89,8 +89,10 @@
   }
   const staffOrder = pos => { const i = DB.STAFF.indexOf(pos); return i < 0 ? DB.STAFF.length : i; };
   const vacantUnit = pos => DB.STAFF_UNIT[pos] || DIR.name;
-  // адм. помощники дирекции — в модалках очереди и ЖК одни и те же
-  const helpersSection = () => section(H1.assistants.length > 1 ? 'Адм. помощники' : 'Адм. помощник', H1.assistants.map(pid => personRow(pid)).join(''));
+  // адм. помощники дирекции — в модалках очереди и ЖК одни и те же.
+  // 25.12 заказчик попросил убрать их из объектов: выключены флагом (модалки ЖК и очереди, ссылка в шапке дирекции)
+  const SHOW_HELPERS = false;
+  const helpersSection = () => !SHOW_HELPERS ? '' : section(H1.assistants.length > 1 ? 'Адм. помощники' : 'Адм. помощник', H1.assistants.map(pid => personRow(pid)).join(''));
   const title = (t, sub, extra = '') => `<div class="obj-m-head"><div class="obj-m-title">${esc(t)}</div>${sub ? `<div class="obj-m-sub">${esc(sub)}</div>` : ''}${extra}</div>`;
   // штаб строительства: координаты, основная кнопка — последние выбранные карты, в меню — остальные и копирование
   const MAPS = [
@@ -185,7 +187,7 @@
     const j = J(jid), qs = [...j.queues].sort(qOrder).map(Q);   // очереди по номерам, соцобъекты после
     let html = title(j.name, [j.dev, j.address].filter(Boolean).join(' · '), hqLine(j));
     // главный — сверху; нет — серый кружок «Не назначен», как в оргструктуре (карточка не прыгает)
-    html += section('Ответственный за ЖК', j.head ? personRow(j.head) : vacantRow(['Ответственный за ЖК']));
+    html += section('Куратор объекта', j.head ? personRow(j.head) : vacantRow(['Куратор объекта']));
     // очереди и соцобъекты — плитками в несколько рядов, как кнопки; под номером — РП (подробности внутри очереди)
     // одинаковые короткие имена (два «ДОО на 220 мест») различаем по уточнению в скобках из полного наименования
     const label = q => qs.filter(x => x.short === q.short).length > 1 && /\(([^)]+)\)$/.test(q.full) ? `${q.short}, ${q.full.match(/\(([^)]+)\)$/)[1]}` : q.short;
@@ -226,7 +228,7 @@
   // закрепление за объектами (встреча 15.12): только закреплённое за человеком лично (дирекцию, которую он
   // возглавляет, не повторяем — она в «Подразделениях»/«Возглавляет»); ЖК дирекции №1 — строка ЖК, под ней по строке на роль:
   // «Руководитель проекта — оч. 4, 5, 6…» (очереди по номерам, ссылками; длинный список — первые 6 и «ещё N»);
-  // на всех очередях ЖК — «все очереди»; ответственный за ЖК — своей строкой. Объекты других дирекций —
+  // на всех очередях ЖК — «все очереди»; куратор объекта — своей строкой. Объекты других дирекций —
   // той же строкой с подписью дирекции.
   function roleQueues(qids, all) {
     if (all) return 'все очереди';
@@ -254,7 +256,7 @@
         q.team.filter(t => t.pid === pid).forEach(t => add(t.position, q.id));
       });
       const lines = [];
-      if (j.head === pid) lines.push(`<span class="obj-m-role">Ответственный за ЖК</span>`);
+      if (j.head === pid) lines.push(`<span class="obj-m-role">Куратор объекта</span>`);
       byRole.forEach((ids, role) => lines.push(`<span class="obj-m-role">${esc(role)}</span> — ${roleQueues(ids, qs.length > 1 && ids.length === qs.length)}`));
       if (!lines.length) return;
       rows.push(objRow(`data-jk="${jid}"`, j.name, [esc(DIR.name), ...lines]));
@@ -482,7 +484,7 @@
       acts.appendChild(btn);
     }
     if (btn) {
-      const n = blockId === DIR.id ? H1.assistants.length : 0;
+      const n = SHOW_HELPERS && blockId === DIR.id ? H1.assistants.length : 0;
       btn.textContent = `Адм. помощники (${n})`;
       btn.style.display = n ? '' : 'none';
     }

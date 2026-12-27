@@ -30,7 +30,7 @@
       children: kids,
     };
   }
-  // ЖК — сверху плашка (название, застройщик, счёт очередей), снизу ответственный за ЖК (встреча 15.12);
+  // ЖК — сверху плашка (название, застройщик, счёт очередей), снизу куратор объекта (встреча 15.12);
   //   нет ответственного — серый кружок «Не назначен», как у РП
   // РП — широкая карточка: сверху плашки его очередей и соцобъектов, снизу он сам (нет РП — «РП не назначен»)
   const META = new Map();   // id человека в карточке → как её перерисовать (см. makeMultiHeadV2El ниже)
@@ -39,7 +39,7 @@
   function jk(name, dev, kids, dbId, head = null) {
     const q = kids.reduce((n, k) => n + k.plates.filter(isQueue).length, 0), soc = kids.reduce((n, k) => n + k.plates.filter(x => !isQueue(x)).length, 0);
     const count = [q && `${q} ${plural(q, 'очередь', 'очереди', 'очередей')}`, soc && `${soc} ${plural(soc, 'соцобъект', 'соцобъекта', 'соцобъектов')}`].filter(Boolean).join(' · ');
-    const node = obj(name, head ? head.name : '', head ? 'Ответственный за ЖК' : '', kids, `${name}. Застройщик — ${dev}. Рыбные данные для прототипа.`);
+    const node = obj(name, head ? head.name : '', head ? 'Куратор объекта' : '', kids, `${name}. Застройщик — ${dev}. Рыбные данные для прототипа.`);
     Object.assign(node, { jk: { dev, count, id: dbId } });
     if (!head) Object.assign(node, { vacant: 'text', fullName: '' });
     META.set(node.id, { kind: 'jk', dev, count, jk: dbId, head: head && head.id, none: !head });
